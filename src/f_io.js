@@ -49,18 +49,68 @@ addEventListener('keydown', e => { keys[e.key] = true; if (e.key === 'r' && stat
 addEventListener('keyup', e => { keys[e.key] = false; });
 
 // ---------- audio & haptics ----------
-let AC = null, master = null, musicBus = null, rollGain = null, rollFilter = null, noiseBuf = null;
+let AC = null, master = null, musicBus = null, noiseBuf = null, roll = null, wetSend = null;
 function initAudio() {
   if (AC) { if (AC.state !== 'running') AC.resume().catch(() => {}); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  master = AC.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = muted ? 0 : 0.9;
+  const lim = AC.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 6; lim.attack.value = 0.003; lim.release.value = 0.15; master.connect(lim); lim.connect(AC.destination);
   musicBus = AC.createGain(); musicBus.gain.value = 0.7; musicBus.connect(master);
   noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-  rollFilter = AC.createBiquadFilter(); rollFilter.type = 'bandpass'; rollFilter.frequency.value = 600; rollFilter.Q.value = 0.7;
-  rollGain = AC.createGain(); rollGain.gain.value = 0;
-  src.connect(rollFilter); rollFilter.connect(rollGain); rollGain.connect(master); src.start();
+  // the room: dry little tin up top, a long tail in the dungeon
+  const sr = AC.sampleRate, ir = AC.createBuffer(2, sr * 2.6, sr);
+  for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < x.length; i++) { lp += (Math.random() * 2 - 1 - lp) * 0.35; x[i] = lp * Math.exp(-i / (sr * 0.55)); } }
+  const conv = AC.createConvolver(); conv.buffer = ir; wetSend = AC.createGain(); wetSend.gain.value = 0;
+  master.connect(wetSend); wetSend.connect(conv); conv.connect(AC.destination);
+  roll = makeRoll(); setRoom();
+}
+// ---------- the roll ----------
+// A ball bearing rolling is a dense stream of tiny impacts (grit, seams, scratches) coloured by what it rolls on.
+// So: a crackle loop whose playback rate rises with speed, plus a thin hiss, through a few body resonances
+// for the current surface, wobbling at the ball's rotation rate.
+const SURF = {
+  tin: { res: [[1900, 5, 1], [3300, 8, 0.8], [5200, 10, 0.55]], hiss: 4200, grit: 1 },
+  brass: { res: [[1500, 6, 1], [2700, 9, 0.8], [4300, 10, 0.5]], hiss: 3600, grit: 0.9 },
+  iron: { res: [[750, 5, 1], [1600, 7, 0.8], [3100, 7, 0.5]], hiss: 2600, grit: 1.25 },
+  wood: { res: [[450, 2.5, 1], [980, 3, 0.85], [1900, 2.5, 0.55]], hiss: 1900, grit: 1.35 },
+  lacquer: { res: [[620, 3, 1], [1350, 4, 0.8], [2700, 3, 0.5]], hiss: 2500, grit: 0.7 },
+  plastic: { res: [[820, 3, 1], [1700, 4, 0.8], [3000, 3, 0.5]], hiss: 2900, grit: 0.85 },
+  tent: { res: [[560, 2, 1], [1250, 2.5, 0.7], [2400, 2, 0.45]], hiss: 2100, grit: 1 },
+  stone: { res: [[380, 1.5, 1], [920, 2, 0.85], [2100, 1.8, 0.6]], hiss: 1600, grit: 2.1 },
+  paper: { res: [[700, 1.2, 1], [1800, 1.5, 0.6], [3600, 1.2, 0.5]], hiss: 1500, grit: 0.55 }
+};
+function makeRoll() {
+  const sr = AC.sampleRate, buf = AC.createBuffer(1, sr * 2, sr), x = buf.getChannelData(0);
+  for (let t = Math.random() * 0.01; t < 1.99; t += -Math.log(1 - Math.random()) / 110) {
+    const i0 = (t * sr) | 0, a = Math.pow(Math.random(), 2.6) * (Math.random() < 0.5 ? -1 : 1), len = 18 + (Math.random() * 30 | 0);
+    for (let j = 0; j < len; j++) x[i0 + j] += a * (Math.random() * 2 - 1) * Math.exp(-j / (len * 0.3));
+  }
+  let pk = 0; for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i])); for (let i = 0; i < x.length; i++) x[i] /= pk;
+  const crk = AC.createBufferSource(); crk.buffer = buf; crk.loop = true; const crkG = AC.createGain();
+  const hs = AC.createBufferSource(); hs.buffer = noiseBuf; hs.loop = true; const hsLP = AC.createBiquadFilter(); hsLP.type = 'lowpass'; const hsHP = AC.createBiquadFilter(); hsHP.type = 'highpass'; hsHP.frequency.value = 350; const hsG = AC.createGain();
+  const inp = AC.createGain(), out = AC.createGain(), wob = AC.createGain(), vol = AC.createGain(); vol.gain.value = 0; wob.gain.value = 1;
+  crk.connect(crkG); crkG.connect(inp); hs.connect(hsHP); hsHP.connect(hsLP); hsLP.connect(hsG); hsG.connect(inp);
+  const bands = [0, 1, 2].map(() => { const f = AC.createBiquadFilter(); f.type = 'bandpass'; const g = AC.createGain(); inp.connect(f); f.connect(g); g.connect(out); return { f, g }; });
+  const dry = AC.createBiquadFilter(); dry.type = 'highpass'; dry.frequency.value = 600; const dryG = AC.createGain(); dryG.gain.value = 0.22; inp.connect(dry); dry.connect(dryG); dryG.connect(out);
+  const lfo = AC.createOscillator(); lfo.frequency.value = 4; const lfoG = AC.createGain(); lfoG.gain.value = 0.22; lfo.connect(lfoG); lfoG.connect(wob.gain);
+  out.connect(wob); wob.connect(vol); vol.connect(master); crk.start(); hs.start(); lfo.start();
+  const R = { crk, crkG, hsLP, hsG, bands, lfo, vol, surf: null };
+  R.setSurf = (name, now) => {
+    if (R.surf === name) return; R.surf = name; const S = SURF[name] || SURF.tin;
+    S.res.forEach(([f, q, g], i) => { R.bands[i].f.frequency.setTargetAtTime(f, now, 0.02); R.bands[i].f.Q.setTargetAtTime(q, now, 0.02); R.bands[i].g.gain.setTargetAtTime(g * Math.sqrt(q) * 0.7, now, 0.02); });
+    R.grit = S.grit; R.hiss = S.hiss;
+  };
+  R.setSurf('tin', AC.currentTime); return R;
+}
+function rollSurface(b) {
+  if (b.z === 1 && b.deck) return b.deck.style === 'iron' ? 'iron' : 'wood';
+  if (b.onSheet) return 'paper';
+  return F.body === 'tin' ? (F.theme.wall === '#d8b25a' ? 'brass' : 'tin') : F.body;
+}
+function setRoom() {
+  if (!wetSend || !F) return; const t = tinOf(floorIdx);
+  wetSend.gain.setTargetAtTime(F.oub ? 0.55 : t >= 8 && floorIdx !== 26 ? 0.32 : t >= 5 ? 0.12 : 0.03, AC.currentTime, 0.4);
 }
 function tick(vel, pitch = 1) {
   if (!AC || muted) return;
@@ -127,12 +177,21 @@ function sfxDrip() { if (!AC || muted) return; const f = 900 + Math.random() * 9
 // a waltz that does not survive the trip down
 const MEL = [4, 7, 12, 11, 7, 4, 2, 5, 11, 9, 5, 2, -1, 2, 7, 5, 2, -1, 0, 4, 7, 12, null, null, 9, 12, 9, 5, 9, 5, 7, 12, 7, 4, 7, 4, 2, 5, 9, 7, -1, 2, 0, 4, 7, 0, null, null], BASS = [0, 0, 7, 7, 7, 7, 0, 0, 5, 5, 0, 0, 7, 7, 0, 0];
 const music = { rot: null, beat: 0, next: 0 }; let amb = null, nextDrip = 0, drone = null, wind = null;
-function setMusic() { const r = ROT[floorIdx]; music.rot = r == null ? null : r; amb = F.amb || null; }
+function setMusic() { const r = ROT[floorIdx]; music.rot = r == null ? null : r; amb = F.amb || null; setRoom(); }
 function note(t, f, dur, vol, type, rot) { const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = (Math.random() - 0.5) * 130 * rot; const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400 - 1750 * rot; o.connect(lp); lp.connect(g); g.connect(musicBus); o.start(t); o.stop(t + dur + 0.05); }
 function audioFrame(playing) {
-  if (!AC || !rollGain) return; const t = AC.currentTime;
-  let tot = 0, cnt = 0; for (const b of balls) if (b.state === 'roll' && b.kind !== 'rust') { tot += Math.hypot(b.vx, b.vy); cnt++; }
-  rollGain.gain.setTargetAtTime(playing ? Math.min(0.08, tot / 9000) : 0, t, 0.04); rollFilter.frequency.setTargetAtTime(350 + Math.min(1800, (cnt ? tot / cnt : 0) * 2.2), t, 0.05);
+  if (!AC || !roll) return; const t = AC.currentTime;
+  // loudest ball sets the surface; all of them set the energy
+  let e2 = 0, top = null, topV = 0; for (const b of balls) if (b.state === 'roll') { const v = Math.hypot(b.vx, b.vy); e2 += v * v * (b.kind === 'rust' ? 0.5 : 1); if (v > topV) { topV = v; top = b; } }
+  const v = Math.sqrt(e2), s = Math.min(2, v / 600);
+  if (top) roll.setSurf(rollSurface(top), t);
+  const on = playing && v > 6 ? 1 : 0;
+  roll.vol.gain.setTargetAtTime(on * Math.min(1, 1.25 * Math.pow(s, 0.75)), t, 0.03);
+  roll.crk.playbackRate.setTargetAtTime(0.3 + 1.25 * Math.min(1.8, s), t, 0.03);
+  roll.crkG.gain.setTargetAtTime(0.9 * roll.grit, t, 0.05);
+  roll.hsG.gain.setTargetAtTime(0.06 + 0.12 * Math.min(1, s), t, 0.05);
+  roll.hsLP.frequency.setTargetAtTime(roll.hiss * (0.45 + 0.55 * Math.min(1, s)), t, 0.05);
+  roll.lfo.frequency.setTargetAtTime(Math.min(40, 1.5 + topV / (TAU * BALL_R)), t, 0.05);
   if (!drone) { drone = AC.createGain(); drone.gain.value = 0; drone.connect(master); for (const f of [55, 57.6, 82.1]) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(drone); o.start(); }
     wind = AC.createGain(); wind.gain.value = 0; const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.6; n.connect(f); f.connect(wind); wind.connect(master); n.start(); }
   const deep = playing && state !== 'title' && tinOf(floorIdx) >= 8 && floorIdx !== 26;

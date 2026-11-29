@@ -52,7 +52,7 @@ addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if 
 // ---------- boot ----------
 setMuted(muted);
 enterFloor(clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
-window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
+window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
   n: FLOORS.length, tilt, physics, floorAt, go(i) { runTimer = 0; enterFloor(i); layout(); }, play() { state = 'play'; } };
 if (document.fonts && document.fonts.load) Promise.all(['20px Rye', '12px "DM Mono"', '12px "Permanent Marker"', '12px "Bungee Shade"'].map(f => document.fonts.load(f))).then(() => { for (const k in fcache) delete fcache[k]._wp; layout(); }).catch(() => {});
 requestAnimationFrame(t => { last = t; frame(t); });
