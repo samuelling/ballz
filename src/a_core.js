@@ -44,11 +44,14 @@ function rrPath(c, x, y, w, h, r) {
   c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
   c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
 }
+// Board text is drawn in board units; txtMin keeps it from landing under TEXT_MIN screen pixels on a phone.
+const TEXT_MIN = 10; let txtMin = 0;
 function arcText(c, text, r, centerAng, size, color, spacing = 1.5, font = 'Rye, Georgia, serif') {
-  c.save();
+  c.save(); size = Math.max(size, txtMin);
   c.font = `${size}px ${font}`; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const chars = [...text], ws = chars.map(ch => c.measureText(ch).width);
-  const total = ws.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  const chars = [...text]; let ws = chars.map(ch => c.measureText(ch).width);
+  let total = ws.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  if (total / r > Math.PI * 0.95) { const q = Math.PI * 0.95 * r / total; size *= q; spacing *= q; c.font = `${size}px ${font}`; ws = chars.map(ch => c.measureText(ch).width); total = ws.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1); }
   const bottom = Math.sin(centerAng) > 0.2;
   let acc = 0;
   for (let i = 0; i < chars.length; i++) {
@@ -62,7 +65,7 @@ function arcText(c, text, r, centerAng, size, color, spacing = 1.5, font = 'Rye,
 }
 function text(c, s, x, y, size, color, o = {}) {
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1);
-  c.font = `${size}px ${o.font || 'Rye, Georgia, serif'}`; c.fillStyle = color; c.textAlign = o.align || 'center'; c.textBaseline = 'middle';
+  c.font = `${Math.max(size, txtMin)}px ${o.font || 'Rye, Georgia, serif'}`; c.fillStyle = color; c.textAlign = o.align || 'center'; c.textBaseline = 'middle';
   if (o.alpha != null) c.globalAlpha = o.alpha;
   c.fillText(s, 0, 0); c.restore();
 }
@@ -216,12 +219,19 @@ function clownFace(c, x, y, s, o = {}) {
   c.restore();
 }
 // One of his white sheets. He has so many.
-const SHEET_TITLES = ['WHITE PAPER', 'KILLER APP', 'TERM SHEET', 'PITCH v9', 'ROADMAP', 'THE VISION', 'Q4: ONE MORE FLOOR', 'UBER FOR BALLS', 'BALL-AS-A-SERVICE', 'MONETIZE THE HOLE', 'SERIES A (SOON)', 'TAM: EVERYONE', 'PIVOT', '10x', 'SMILE.AI', 'IT WORKS ON MY MACHINE', 'GROUND FLOOR', 'WHY NOW', 'THE ASK', 'EXIT STRATEGY: NONE'];
+const SHEET_TITLES = ['WHITE PAPER', 'KILLER APP', 'TERM SHEET', 'PITCH v9', 'ROADMAP', 'THE VISION', 'Q4: ONE MORE FLOOR', 'UBER FOR BALLS', 'BALL-AS-A-SERVICE', 'MONETIZE THE HOLE', 'SERIES A (SOON)', 'TAM: EVERYONE', 'PIVOT', '10x', 'SMILE.AI', 'IT WORKS ON MY MACHINE', 'GROUND FLOOR', 'WHY NOW', 'THE ASK', 'EXIT STRATEGY: NONE',
+  'SYNERGY', 'PLATFORM PLAY', 'LEVERAGE THE BALL', 'DISRUPT GRAVITY', 'AI-FIRST', 'MY AI IS MY TEAM', 'DELIVERABLES', 'NORTH STAR METRIC', 'MOONSHOT', 'GO-TO-MARKET', 'BEST-IN-CLASS', 'BOIL THE OCEAN', 'SHIP IT', 'v0.0.1 (FINAL)', 'AGI (ALMOST)', 'PROMPT = PRODUCT', 'TEAM OF ONE', 'HOLE-AS-A-SERVICE', 'ECOSYSTEM', 'VERTICALS', 'POWER', 'MORE POWER', 'THOUGHT LEADERSHIP', 'SCALE EVERYTHING', 'FUN DOES NOT SCALE'];
+// what he says, what is written on his walls
+const JARGON = ['SYNERGY', 'PLATFORM', 'LEVERAGE', 'DELIVERABLES', 'AI-FIRST', '10x', 'SCALE', 'DISRUPT', 'PIVOT', 'MOONSHOT', 'NORTH STAR', 'BANDWIDTH', 'ALIGNMENT', 'PARADIGM', 'ECOSYSTEM', 'CIRCLE BACK', 'MOVE FAST', 'GROWTH HACK', 'THOUGHT LEADER', 'VALUE ADD', 'BEST-IN-CLASS', 'END-TO-END', 'GAME CHANGER', 'DEEP DIVE', 'LOW-HANGING FRUIT', 'BOIL THE OCEAN', 'MY AI IS MY TEAM', 'WE GOT DELIVERABLES', 'I DON’T NEED A TEAM', 'PROMPT IT', 'SHIP IT', 'VIBES', 'AGENTIC', 'UNICORN', 'POWER', 'KPI', 'OKR', 'ROI', 'B2B2C', 'SaaS', 'HOCKEY STICK', 'VERTICAL', 'TECHNOLOGIES', 'WIN-WIN', 'MINDSHARE', 'FRICTIONLESS', 'TAKE IT OFFLINE', 'IMPORTANT', 'IT CAN DO THINGS'];
+function jargon(c, rnd, n, hw, hh, alpha, cols) {
+  const fonts = [MARKER, MONO, 'Rye, Georgia, serif', SHADE];
+  for (let k = 0; k < n; k++) text(c, JARGON[(rnd() * JARGON.length) | 0], (rnd() * 2 - 1) * hw, (rnd() * 2 - 1) * hh, Math.max(txtMin, 7) * (1 + rnd() * 1.4), cols[(rnd() * cols.length) | 0], { font: fonts[(rnd() * fonts.length) | 0], rot: (rnd() - 0.5) * 0.8, alpha });
+}
 function drawSheet(c, s, flat) {
   c.save(); c.translate(s.x, s.y); c.rotate(s.rot);
   if (!flat) { c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 3; c.shadowOffsetX = 1; c.shadowOffsetY = 1.6; }
   c.fillStyle = s.tint || '#fbfaf5'; c.fillRect(-s.w / 2, -s.h / 2, s.w, s.h); c.shadowColor = 'transparent';
-  c.fillStyle = '#1b1b1b'; c.font = `500 ${s.w * 0.115}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#1b1b1b'; c.font = `500 ${s.w * 0.13}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
   const words = s.title.split(' '), lines = []; let cur = '';
   for (const w of words) { if ((cur + ' ' + w).trim().length > 9 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } lines.push(cur);
   lines.slice(0, 3).forEach((l, i) => c.fillText(l, 0, -s.h * 0.34 + i * s.w * 0.13));

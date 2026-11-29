@@ -20,6 +20,7 @@ function enterFloor(i) {
   const t = tinOf(i);
   if (i === TINS[t][1]) { tinTimer = 0; drops = 0; timerOn = false; if (t < TINS.length - 1) { if (t > maxTin) { maxTin = t; store.set('maxTin', t); } store.set('lastTin', t); } }
   if (F.oub) startOubliette(); else store.set('lastFloor', i);
+  clearTimeout(introT); if (F.intro) introT = setTimeout(() => { if (F.intro && state === 'play') toast('“' + F.intro + '”', 3400); }, 1300); chatterAt = clock + 16;
   updHUD(); setMusic();
 }
 function loadTin(t) { runTimer = 0; runDrops = 0; enterFloor(TINS[t][1]); layout(); }
@@ -95,7 +96,7 @@ function dropBall(b, h, isExit) {
   b.state = 'fall'; b.t = 0; b.fx = b.x; b.fy = b.y; b.hole = h; b.z = 0; b.deck = null;
   if (h.cover) h.cover.gone = true;
   if (!b.kind) {
-    if (!isExit) { drops++; runDrops++; updHUD(); reflBoost = 1; if (floorIdx >= 10 && Math.random() < 0.45) toast('“' + QUIPS[(Math.random() * QUIPS.length) | 0] + '”', 2400); }
+    if (!isExit) { drops++; runDrops++; updHUD(); reflBoost = 1; if (floorIdx >= 10 && Math.random() < 0.5) say(floorIdx >= 20 && Math.random() < 0.7 ? DEEP_QUIPS : QUIPS); }
     sfxDrop(isExit); haptic(0);
   }
 }
@@ -116,7 +117,7 @@ function physics(dt) {
     if (b.state === 'port') { b.t += dt / 0.22; if (b.t >= 1) { b.x = b.dest.x; b.y = b.dest.y; b.lock = b.dest; b.state = 'spawn'; b.t = 0.35; tick(200, 1.8); } continue; }
     if (b.state === 'gone') { b.t += dt; if (b.t > 0.45) { b.x = b.sx; b.y = b.sy; b.vx = b.vy = 0; b.z = 0; b.deck = null; for (const o of balls) if (o !== b && o.state === 'roll' && Math.hypot(o.x - b.x, o.y - b.y) < 2 * BALL_R) b.x += 2.2 * BALL_R; b.state = 'spawn'; b.t = 0; } continue; }
     let ax = G * gx, ay = G * gy, damp = DAMP, imp = 0;
-    if (b.kind === 'rust') damp += 3; if (F.side) damp += 1.5;
+    if (b.kind === 'rust') damp += 3; if (b.drag) damp += b.drag; if (F.side) damp += 1.5;
     if (b.kind === 'nose' && pb) { const dx = pb.x - b.x, dy = pb.y - b.y, d = Math.hypot(dx, dy) || 1; if (d > 20) { ax += dx / d * 900; ay += dy / d * 900; } damp += 2; }
     if (b.z === 0) for (const d of F.decks) { const rx = b.x - d.ax, ry = b.y - d.ay, t = rx * d.ux + ry * d.uy, l = rx * d.nx + ry * d.ny; if (Math.abs(l) < d.rw && ((t > 0 && t < d.rl) || (t < d.len && t > d.len - d.rl))) { b.z = 1; b.deck = d; break; } }
     for (const z of F.zones) {
@@ -128,7 +129,8 @@ function physics(dt) {
       if (c && F.cupState < 2 && !b.kind) { const dx = c.x - b.x, dy = c.y - b.y, dist = Math.hypot(dx, dy); if (dist < c.r) { if (dist > 1e-3) { const f = c.k * G * (dist / c.r); ax += dx / dist * f; ay += dy / dist * f; } damp += 4; const st = dist < c.r * 0.8; if (st && !b.seated) tick(110, 0.7); b.seated = st; } else b.seated = false; }
       for (const h of F.holes) { if (h.cover && !h.cover.gone) continue; const o = holeOpen(h, ft); if (o < 0.6) continue; const dx = h.x - b.x, dy = h.y - b.y, dist = Math.hypot(dx, dy), lip = h.r + 5; if (dist < lip && dist > 1e-3) { const f = 0.12 * G * (1 - dist / lip); ax += dx / dist * f; ay += dy / dist * f; } }
       if (F.exit) { const h = F.exit, dx = h.x - b.x, dy = h.y - b.y, dist = Math.hypot(dx, dy), lip = h.r + 5; if (dist < lip && dist > 1e-3) { const f = 0.12 * G * (1 - dist / lip); ax += dx / dist * f; ay += dy / dist * f; } }
-      let on = false; for (const s of F.sheets) { if (s.gone) continue; const dx = b.x - s.x, dy = b.y - s.y, c2 = Math.cos(-s.rot), s2 = Math.sin(-s.rot); if (Math.abs(dx * c2 - dy * s2) < s.w / 2 && Math.abs(dx * s2 + dy * c2) < s.h / 2) { on = true; break; } }
+      let on = null; for (const s of F.sheets) { if (s.gone) continue; const dx = b.x - s.x, dy = b.y - s.y, c2 = Math.cos(-s.rot), s2 = Math.sin(-s.rot); if (Math.abs(dx * c2 - dy * s2) < s.w / 2 && Math.abs(dx * s2 + dy * c2) < s.h / 2) { on = s; break; } }
+      if (on && !b.onSheet && !b.kind) showSheet(on);
       if (on) damp += 1.1; if (on && !b.onSheet && !b.kind && Math.hypot(b.vx, b.vy) > 40) sfxRustle(); b.onSheet = on;
     } else { const d = b.deck, l = (b.x - d.ax) * d.nx + (b.y - d.ay) * d.ny; if (!d.rails) { const f = -G * 0.2 * (l / d.hw); ax += d.nx * f; ay += d.ny * f; } }
     b.vx += ax * dt; b.vy += ay * dt;
@@ -197,24 +199,38 @@ function updStamp(dt) {
 }
 
 // ---------- the oubliette ----------
+let introT = 0, chatterAt = 0;
+function say(list) { toast('“' + list[(Math.random() * list.length) | 0] + '”', 2600); }
+// in his last quarter he won't stop talking
+function chatter() { if (floorIdx >= 20 && floorIdx <= 26 && state === 'play' && !desc && clock > chatterAt) { chatterAt = clock + 13 + Math.random() * 8; say(DEEP_QUIPS); } }
+const MURMUR = JARGON.concat(['my AI is my team', 'we got deliverables', 'one more floor', 'more power', 'ship it', 'it has a point', 'it is important', 'it can do things', 'synergy', 'scale', 'my platform', 'my vision', 'leverage', 'circle back', 'unicorn']);
+function crowdBall(x, y, st) { const rust = Math.random() < 0.3; return mkBall(x, y, { kind: rust ? 'rust' : 'crowd', state: st || 'roll', drag: Math.random() * 0.6 }); }
 function startOubliette() {
   visits++; store.set('visits', visits); const r = mulberry32(visits * 31 + 5);
   oub = { t: 0, light: 1, peek: 0, sheets: [], next: 38, nose: false, said: 0, ended: false, lines: [
     { s: 'this is not a game.', at: 5, x: -18, y: -66, z: 8, r: -0.08 }, { s: 'it has a point.', at: 11, x: 30, y: -34, z: 7.5, r: 0.06 }, { s: 'it is important.', at: 17, x: -30, y: 50, z: 7.5, r: -0.04 },
     { s: 'it can do things.', at: 23, x: 22, y: 78, z: 7.5, r: 0.07 }, { s: 'play is for kids.', at: 30, x: 0, y: -94, z: 6.5, r: 0.02 }] };
-  for (let i = 0; i < Math.min(visits - 1, 24); i++) { const a = r() * TAU, d = 30 + r() * 68; balls.push(mkBall(d * Math.cos(a), d * Math.sin(a), { kind: 'rust', state: 'roll' })); }
+  // everyone who came down before you. you are about to be one of them.
+  const n = 34 + Math.min(visits - 1, 10) * 3;
+  for (let i = 0, tries = 0; i < n && tries < 4000; tries++) { const a = r() * TAU, d = 24 + Math.sqrt(r()) * 84, x = d * Math.cos(a), y = d * Math.sin(a); if (balls.some(b => Math.hypot(b.x - x, b.y - y) < 17)) continue; balls.push(crowdBall(x, y)); i++; }
+  oub.murmurs = []; oub.nextMurmur = 3; oub.nextFall = 12; oub.lost = false;
 }
 function updOubliette(dt) {
   const o = oub; o.t += dt; const t = o.t, r = Math.random;
   o.peek = t < 8 ? 0 : t < 52 ? Math.min(1, (t - 8) / 5) * (0.75 + 0.25 * Math.sin(t * 0.7)) : Math.max(0, 1 - (t - 52) / 1.5);
   if (!o.said && t > 35) { o.said = 1; toast('“There you are. I have so many sheets to show you.”', 4200); }
-  if (t > o.next && o.sheets.length < 30 && t < 74) { o.next = t + 0.5 + r() * 1.2; const a = r() * TAU, d = r() * 92; o.sheets.push({ x: d * Math.cos(a), y: d * Math.sin(a), w: 26, h: 34, rot: (r() - 0.5) * 3, title: SHEET_TITLES[(r() * SHEET_TITLES.length) | 0], fall: 0 }); }
-  for (const s of o.sheets) if (s.fall < 1) { s.fall += dt / 1.7; if (s.fall >= 1) sfxRustle(); }
+  if (t > o.next && o.sheets.length < 30 && t < 74) { o.next = t + 0.5 + r() * 1.2; const a = r() * TAU, d = r() * 92; o.sheets.push({ x: d * Math.cos(a), y: d * Math.sin(a), w: 32, h: 42, rot: (r() - 0.5) * 3, title: SHEET_TITLES[(r() * SHEET_TITLES.length) | 0], fall: 0 }); }
+  for (const s of o.sheets) if (s.fall < 1) { s.fall += dt / 1.7; if (s.fall >= 1) { sfxRustle(); showSheet(s, true); } }
   if (!o.nose && t > 53) { o.nose = true; balls.push(mkBall(-tilt.x * 26, -tilt.y * 26, { kind: 'nose', col: '#d8362f' })); sfxHonk(0.55); toast('“Room for one more. Let me walk you through the deck.”', 4600); }
   const l0 = o.light; o.light = t < 60 ? 1 : Math.max(0, 1 - (t - 60) / 14); if (l0 > 0 && o.light === 0) sfxClank(0.35);
+  // the others murmur; more keep falling in
+  if (t > o.nextMurmur) { o.nextMurmur = t + 0.25 + r() * (t > 40 ? 0.35 : 0.8); const c = balls.filter(b => b.kind && b.kind !== 'nose' && b.state === 'roll'); if (c.length) o.murmurs.push({ b: c[(r() * c.length) | 0], w: MURMUR[(r() * MURMUR.length) | 0], t: 0 }); }
+  for (const m of o.murmurs) m.t += dt; o.murmurs = o.murmurs.filter(m => m.t < 2.4);
+  if (t > o.nextFall && t < 76 && balls.length < 110) { o.nextFall = t + 2.5 + r() * 4; const a = r() * TAU, d = r() * 40; balls.push(crowdBall(d * Math.cos(a), d * Math.sin(a), 'spawn')); setTimeout(() => sfxThud(1.2), 300); }
+  if (!o.lost && t > 73) { o.lost = true; toast('“Which one were you?”', 3600); }
   if (!o.ended && t > 80) {
     o.ended = true; state = 'end';
-    $('#endMeta').textContent = `You are investor No. ${visits}. ${FLOORS.length} floors · ${fmt(runTimer)} · ${runDrops} learning${runDrops === 1 ? '' : 's'}.`;
+    $('#endMeta').textContent = `You are one of ${balls.filter(b => b.kind !== 'nose').length} down here. ${FLOORS.length} floors · ${fmt(runTimer)} · ${runDrops} learning${runDrops === 1 ? '' : 's'}.`;
     $('#end').classList.add('show');
   }
 }
@@ -237,7 +253,7 @@ function frame(now) {
   }
   reflBoost = Math.max(0, reflBoost - dt * 0.8);
   $('#clock').textContent = fmt(tinTimer);
-  audioFrame(playing && !desc);
+  audioFrame(playing && !desc); chatter();
   const t0 = performance.now(); draw(); drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1;
   requestAnimationFrame(frame);
 }

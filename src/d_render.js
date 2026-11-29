@@ -92,7 +92,7 @@ function prep(G) {
   const [base, c] = mkc(), wp = wallsPath(G);
   c.save(); worldPath(c, G); c.clip();
   c.save(); if (G.pit) { c.beginPath(); for (const p of G.pads) c.rect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0); c.clip(); }
-  c.fillStyle = th.paper; c.fillRect(-WW, -WH, 2 * WW, 2 * WH); G.decor(c);
+  const tm0 = txtMin; txtMin = TEXT_MIN / sc; c.fillStyle = th.paper; c.fillRect(-WW, -WH, 2 * WW, 2 * WH); G.decor(c); txtMin = tm0;
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = c.createPattern(noise(), 'repeat'); c.fillRect(0, 0, fw, fh); c.restore();
   c.restore();
   if (!G.pit) for (const d of G.decks) { c.save(); c.filter = 'blur(3px)'; c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = d.hw * 2; c.beginPath(); c.moveTo(d.ax + 4, d.ay + 6); c.lineTo(d.bx + 4, d.by + 6); c.stroke(); c.restore(); }
@@ -229,7 +229,7 @@ function darkness(k) {
   if (F.oub) { if (!oub) return; d = 150 * oub.light + 16; lx = (-tilt.x * 26) * k; ly = (-tilt.y * 26) * k; a = 0.97; }
   else { if (!d) return; const v = ballView(pb) || pb, p = pt(v.x, v.y, BALL_R); lx = p[0]; ly = p[1]; d *= 1 + 0.03 * Math.sin(clock * 13) + 0.02 * Math.sin(clock * 7.3); }
   const big = 700 * k, g = ctx.createRadialGradient(lx, ly, d * k * 0.3, lx, ly, d * k); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`); ctx.fillStyle = g; ctx.fillRect(-big, -big, 2 * big, 2 * big);
-  if (F.oub) { const p = pt(pb.x, pb.y, BALL_R), g2 = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 14 * k); g2.addColorStop(0, 'rgba(200,210,220,.10)'); g2.addColorStop(1, 'rgba(200,210,220,0)'); ctx.fillStyle = g2; ctx.fillRect(p[0] - 20 * k, p[1] - 20 * k, 40 * k, 40 * k); }
+  if (F.oub) { const p = pt(pb.x, pb.y, BALL_R), g2 = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 14 * k); g2.addColorStop(0, `rgba(200,210,220,${0.1 * oub.light})`); g2.addColorStop(1, 'rgba(200,210,220,0)'); ctx.fillStyle = g2; ctx.fillRect(p[0] - 20 * k, p[1] - 20 * k, 40 * k, 40 * k); }
 }
 function drawStamp() {
   const s = stamp; if (!s) return; const a = clamp(s.t / 0.1, 0, 1), sc = 1 + (1 - a) * 1.5, fade = clamp((s.dur - s.t) / 0.3, 0, 1);
@@ -250,11 +250,13 @@ function drawOubOverlay(k) {
   }
   ctx.save(); ctx.scale(k, k);
   for (const s of oub.sheets) if (s.fall < 1) { const e = s.fall; ctx.save(); ctx.globalAlpha = Math.min(1, e * 3); const q = 2.6 - 1.6 * e; ctx.translate(s.x * (1 - (1 - e) * 0.5), s.y * (1 - (1 - e) * 0.5)); ctx.scale(q, q); ctx.rotate(Math.sin(e * 9 + s.x) * 0.5); drawSheet(ctx, { ...s, x: 0, y: 0 }, true); ctx.restore(); }
+  for (const m of oub.murmurs || []) { const a = Math.min(1, m.t / 0.4, (2.4 - m.t) / 0.8) * 0.75; if (a > 0) text(ctx, m.w, m.b.x, m.b.y - 13 - m.t * 6, 6, `rgba(226,216,196,${a})`, { font: MONO }); }
   oub.lines.forEach((l, i) => { const a = clamp((oub.t - l.at) / 2.5, 0, 1) * (0.25 + 0.5 * oub.light + 0.12); if (a > 0) text(ctx, l.s, l.x, l.y, l.z, `rgba(226,216,196,${a})`, { font: MARKER, rot: l.r }); });
   ctx.restore();
 }
 function clipFace(G, k) { facePath(ctx, G, k); ctx.clip(); }
 function draw() {
+  if (V) txtMin = TEXT_MIN / V.sc;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const ox = cx * DPR, oy = cy * DPR;
   if (desc) return drawDescent(ox, oy);

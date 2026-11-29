@@ -59,6 +59,13 @@
   .seg button { flex:1; appearance:none; border:0; background:transparent; border-radius:9px; padding:8px 0; font:500 12px 'DM Mono', monospace; color:var(--ink); cursor:pointer; }
   .seg button.on { background:var(--ink); color:var(--cream); }
   .lbl { font-size:10.5px; letter-spacing:2px; text-transform:uppercase; opacity:.6; margin:4px 0 6px; text-align:left; }
+  #sheetcap { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 66px); z-index:4; pointer-events:none; opacity:0;
+    transform:translateX(-50%) rotate(-2.5deg) translateY(-8px) scale(.92); transition:opacity .18s, transform .25s cubic-bezier(.2,1.4,.4,1);
+    background:#fbfaf5; color:#1b1b1b; padding:7px 16px 9px; min-width:150px; text-align:center; box-shadow:0 8px 22px rgba(0,0,0,.5); }
+  #sheetcap.show { opacity:1; transform:translateX(-50%) rotate(-2.5deg) translateY(0) scale(1); }
+  #sheetcap span { display:block; white-space:nowrap; font:400 9.5px 'DM Mono', monospace; letter-spacing:1.5px; text-transform:uppercase; opacity:.5; margin-bottom:3px; }
+  #sheetcap b { display:block; font:500 17px 'DM Mono', monospace; letter-spacing:1.5px; }
+  #sheetcap i { display:block; height:2px; margin:6px 12px 0; background:linear-gradient(90deg,#d8362f 0 22%,transparent 22% 30%,#d8362f 30% 55%,transparent 55% 62%,#d8362f 62%); transform:skewY(-4deg); }
   #toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 92px); transform:translateX(-50%) translateY(10px);
     background:rgba(241,230,204,.95); color:var(--ink); padding:10px 16px; border-radius:12px; font-size:12.5px; max-width:84vw;
     text-align:center; opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; z-index:6; line-height:1.4; }
@@ -96,10 +103,10 @@
 
 <div id="end" class="overlay">
   <div class="card">
-    <h2>Thank you for your time.</h2>
+    <h2>A ball among balls.</h2>
     <p id="endMeta" style="margin-top:10px"></p>
-    <p>The round is closed. So is the hatch.</p>
-    <div class="row"><button class="btn alt" id="endStay">Stay</button><button class="btn" id="endAgain">Invest again</button></div>
+    <p>Nobody down here remembers how to play.</p>
+    <div class="row"><button class="btn alt" id="endStay">Stay</button><button class="btn" id="endAgain">Remember how to play</button></div>
   </div>
 </div>
 
@@ -113,5 +120,6 @@
   </div>
 </div>
 
+<div id="sheetcap"><span>from the desk of the founder</span><b></b><i></i></div>
 <div id="toast"></div>
 

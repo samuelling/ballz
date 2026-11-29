@@ -1,5 +1,12 @@
 
 // ---------- UI ----------
+// his sheets are too small to read on the board, so the one you roll onto is held up for you
+let capT = 0, capLast = null, capAt = 0;
+function showSheet(s, force) {
+  const now = performance.now(); if (!force && s === capLast && now - capAt < 5000) return; capLast = s; capAt = now;
+  const el = $('#sheetcap'); el.querySelector('b').textContent = s.title; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(capT); capT = setTimeout(() => el.classList.remove('show'), 1900);
+}
 let toastT = 0;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 let wakeLock = null;
@@ -44,7 +51,7 @@ function closeMenu() { $('#menu').classList.remove('show'); if (state === 'menu'
 $('#bLevels').addEventListener('click', () => { initAudio(); openMenu(); });
 $('#menuClose').addEventListener('click', closeMenu);
 document.querySelectorAll('#sens button').forEach(b => b.addEventListener('click', () => { sens = +b.dataset.s; store.set('sens', sens); document.querySelectorAll('#sens button').forEach(x => x.classList.toggle('on', x === b)); }));
-$('#endAgain').addEventListener('click', () => { $('#end').classList.remove('show'); state = 'play'; loadTin(0); });
+$('#endAgain').addEventListener('click', () => { $('#end').classList.remove('show'); state = 'play'; loadTin(0); setTimeout(() => toast('It’s just a toy. It was always just a toy.', 4200), 900); });
 $('#endStay').addEventListener('click', () => { $('#end').classList.remove('show'); });
 let rT = 0;
 addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (F) layout(); }, 80); });
