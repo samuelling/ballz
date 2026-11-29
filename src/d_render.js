@@ -134,8 +134,6 @@ function sprite(k, kind, col) {
   else { c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.ellipse(m - rr * 0.36, m - rr * 0.4, rr * 0.18, rr * 0.12, -0.6, 0, TAU); c.fill(); }
   return (sprites[key] = cn);
 }
-let clownCv = null;
-function clownSprite() { if (!clownCv) { clownCv = document.createElement('canvas'); clownCv.width = 440; clownCv.height = 400; clownFace(clownCv.getContext('2d'), 220, 200, 180); } return clownCv; }
 
 // ---------- drawing a frame ----------
 function img(v, c) { if (v.tk === v.k) ctx.drawImage(c, -v.fw / 2, -v.fh / 2); else { const q = v.k / v.tk; ctx.drawImage(c, -v.fw / 2 * q, -v.fh / 2 * q, v.fw * q, v.fh * q); } }
@@ -203,10 +201,10 @@ function glass(k) {
 function player() { return balls.find(b => !b.kind); }
 let reflBoost = 0;
 function drawReflection(k) {
-  const rf = REFL[floorIdx], Rp = (F.shape === 'round' ? F.R : F.w / 2) * k, sp = clownSprite();
+  const rf = REFL[floorIdx], Rp = (F.shape === 'round' ? F.R : F.w / 2) * k, mm = morphAt(floorIdx);
   ctx.save(); ctx.globalCompositeOperation = 'screen';
-  if (F.chaser) { const ch = F.chaser, s = Rp * 0.5 / 173; ctx.globalAlpha = ch.on ? 0.5 * Math.min(1, ch.t / 1.5) : 0; ctx.translate(ch.x * k, ch.y * k); ctx.scale(s, s); ctx.drawImage(sp, -220, -214.4); }
-  else if (rf) { const s = Rp * rf[1] / 173; ctx.globalAlpha = Math.min(0.5, rf[0] * (1 + 4 * reflBoost)); ctx.translate(rf[2] * Rp - tilt.x * 40 * k, rf[3] * Rp - tilt.y * 40 * k + Math.sin(clock * 0.4) * 3 * k); ctx.scale(s, s); ctx.drawImage(sp, -220, -200); }
+  if (F.chaser) { const ch = F.chaser, s = Rp * 0.5 / 173; ctx.globalAlpha = ch.on ? 0.5 * Math.min(1, ch.t / 1.5) : 0; ctx.translate(ch.x * k, ch.y * k); ctx.scale(s, s); founder(ctx, 0, -14.4, 180, mm, clock, { body: false }); }
+  else if (rf) { const s = Rp * rf[1] / 173; ctx.globalAlpha = Math.min(0.5, rf[0] * (1 + 4 * reflBoost)); ctx.translate(rf[2] * Rp - tilt.x * 40 * k, rf[3] * Rp - tilt.y * 40 * k + Math.sin(clock * 0.4) * 3 * k); ctx.scale(s, s); founder(ctx, 0, 0, 180, mm, clock); }
   ctx.restore();
 }
 function drawExitHole(k) {
@@ -246,7 +244,7 @@ function drawOubOverlay(k) {
   const lx = -tilt.x * 26 * k, ly = -tilt.y * 26 * k, r = (10 + 26 * oub.light) * k;
   if (oub.light > 0.01) {
     const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * 2.4); g.addColorStop(0, `rgba(255,236,190,${0.22 * oub.light})`); g.addColorStop(1, 'rgba(255,236,190,0)'); ctx.fillStyle = g; ctx.fillRect(lx - r * 3, ly - r * 3, r * 6, r * 6);
-    if (oub.peek > 0) { ctx.save(); ctx.globalAlpha = 0.8 * oub.peek; ctx.translate(lx + r * (1.5 - oub.peek * 0.9), ly - r * 0.2); ctx.scale(r / 150, r / 150); ctx.fillStyle = '#000'; clownFace(ctx, 0, 0, 100, { hair: '#000', skin: '#000', bare: true }); ctx.restore(); }
+    if (oub.peek > 0) { ctx.save(); ctx.globalAlpha = 0.8 * oub.peek; ctx.translate(lx + r * (1.5 - oub.peek * 0.9), ly - r * 0.2); ctx.scale(r / 150, r / 150); founder(ctx, 0, 0, 100, 1, clock, { sil: true, body: false }); ctx.restore(); }
   }
   ctx.save(); ctx.scale(k, k);
   for (const s of oub.sheets) if (s.fall < 1) { const e = s.fall; ctx.save(); ctx.globalAlpha = Math.min(1, e * 3); const q = 2.6 - 1.6 * e; ctx.translate(s.x * (1 - (1 - e) * 0.5), s.y * (1 - (1 - e) * 0.5)); ctx.scale(q, q); ctx.rotate(Math.sin(e * 9 + s.x) * 0.5); drawSheet(ctx, { ...s, x: 0, y: 0 }, true); ctx.restore(); }

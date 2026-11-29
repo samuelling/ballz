@@ -253,7 +253,7 @@ function frame(now) {
   }
   reflBoost = Math.max(0, reflBoost - dt * 0.8);
   $('#clock').textContent = fmt(tinTimer);
-  audioFrame(playing && !desc); chatter();
+  audioFrame(playing && !desc); chatter(); if (avatarOn) drawAvatar();
   const t0 = performance.now(); draw(); drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1;
   requestAnimationFrame(frame);
 }

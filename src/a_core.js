@@ -196,28 +196,120 @@ const PAT = {
 };
 
 // ---------- the founder ----------
-// An original clown: pale oval face, diamond eye marks, red nose, a smile slightly too wide.
-function clownFace(c, x, y, s, o = {}) {
-  c.save(); c.translate(x, y); c.scale(s / 100, s / 100);
-  c.fillStyle = o.hair || '#e2662f';
-  for (const sx of [-1, 1]) for (const [dx, dy, r] of [[76, -40, 30], [90, -8, 27], [68, -68, 24], [84, 22, 20]]) { circlePath(c, sx * dx, dy, r); c.fill(); }
-  c.beginPath(); c.ellipse(0, 0, 72, 96, 0, 0, TAU); c.fillStyle = o.skin || '#f6f1e7'; c.fill();
-  if (!o.bare) {
+// ---------- the founder, at every stage ----------
+// m = 0: a businessman in a suit and tie. m ≈ 0.5: a clown (still in the suit). m = 1: rabid, shark teeth,
+// maniacal eyes, makeup running, crying. t animates tears and tremor. o.body draws the suit; o.sil draws him
+// as a black silhouette with only the tears catching light.
+function mixCol(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), A = p(a), Bc = p(b); return '#' + A.map((v, i) => Math.round(v + (Bc[i] - v) * clamp(t, 0, 1)).toString(16).padStart(2, '0')).join(''); }
+function founder(c, x, y, s, m, t = 0, o = {}) {
+  const sil = o.sil, K = v => sil ? '#000' : v, sm = (a, b) => smooth((m - a) / (b - a));
+  const clownA = sm(0.25, 0.55), rabid = sm(0.72, 1), shark = sm(0.72, 0.86), weep = sm(0.78, 1);
+  const A0 = c.globalAlpha; c.save(); c.translate(x + Math.sin(t * 31) * 1.2 * sm(0.85, 1) * s / 100, y); c.scale(s / 100, s / 100);
+  const skin = mixCol(mixCol('#e7bf9c', '#f6f1e7', sm(0.15, 0.5)), '#e4e3d6', rabid * 0.7);
+  if (o.body !== false) {
+    // the suit, which he never takes off
+    c.beginPath(); c.moveTo(-190, 300); c.quadraticCurveTo(-184, 150, -64, 110); c.lineTo(64, 110); c.quadraticCurveTo(184, 150, 190, 300); c.closePath();
+    c.fillStyle = K(mixCol('#2c3038', '#33283d', sm(0.4, 0.9))); c.fill();
+    c.beginPath(); c.moveTo(-40, 104); c.lineTo(40, 104); c.lineTo(0, 236); c.closePath(); c.fillStyle = K(mixCol('#f4f4f0', '#ece6d2', rabid)); c.fill();
+    if (rabid > 0 && !sil) { c.fillStyle = `rgba(120,30,30,${0.35 * rabid})`; circlePath(c, -12, 190, 6); c.fill(); circlePath(c, 8, 214, 4); c.fill(); }
+    c.fillStyle = K('#1c1f25'); for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * 40, 104); c.lineTo(sx * 70, 120); c.lineTo(sx * 12, 236); c.lineTo(sx * 2, 236); c.closePath(); c.fill(); }
+    // the tie: sober, then polka dots, then wide, then loosened
+    const tw = lerp(1, 1.9, sm(0.35, 0.7)), drop = 16 * rabid;
+    c.save(); c.translate(0, 112 + drop); c.rotate(0.18 * rabid);
+    c.beginPath(); c.moveTo(-10 * tw, -6); c.lineTo(10 * tw, -6); c.lineTo(7 * tw, 10); c.lineTo(-7 * tw, 10); c.closePath(); c.fillStyle = K('#8f1c24'); c.fill();
+    c.beginPath(); c.moveTo(-7 * tw, 10); c.lineTo(7 * tw, 10); c.lineTo(14 * tw, 96); c.lineTo(0, 116); c.lineTo(-14 * tw, 96); c.closePath(); c.fillStyle = K('#a3202a'); c.fill();
+    if (!sil) { const dots = sm(0.2, 0.45); if (dots > 0) { c.save(); c.clip(); c.fillStyle = `rgba(232,179,60,${dots})`; for (let yy = 16; yy < 116; yy += 13) for (let xx = -24; xx <= 24; xx += 13) { circlePath(c, xx + (yy % 26 ? 6 : 0), yy, 3.2); c.fill(); } c.restore(); } else { c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; for (let yy = 20; yy < 110; yy += 14) { c.beginPath(); c.moveTo(-14, yy); c.lineTo(14, yy + 10); c.stroke(); } } }
+    c.restore();
+    // the ruff creeps in over the collar
+    const ruff = sm(0.38, 0.62);
+    if (ruff > 0) for (let i = 0; i < 13; i++) { const a = Math.PI * (0.05 + 0.9 * i / 12); circlePath(c, Math.cos(a) * 74, 100 + Math.sin(a) * 14 - 6, 16 * ruff); c.fillStyle = K(i & 1 ? '#f6f1e7' : '#e8b33c'); c.fill(); }
+    else for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * 4, 102); c.lineTo(sx * 38, 98); c.lineTo(sx * 22, 128); c.closePath(); c.fillStyle = K('#ffffff'); c.fill(); }
+  }
+  // ears, then the hair: a sensible side part that recedes as the orange takes over, then goes wild
+  for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * 72, -4, 12, 20, 0, 0, TAU); c.fillStyle = K(mixCol('#d9a985', skin, clownA)); c.fill(); }
+  const tuft = sm(0.2, 0.55), spike = sm(0.68, 1);
+  if (tuft > 0) {
+    c.fillStyle = K(mixCol('#e2662f', '#d8402a', rabid));
+    for (const sx of [-1, 1]) for (const [dx, dy, r] of [[76, -40, 30], [90, -8, 27], [68, -68, 24], [84, 22, 20]]) { circlePath(c, sx * dx, dy, r * tuft); c.fill(); }
+    if (spike > 0) for (const sx of [-1, 1]) for (let i = 0; i < 7; i++) { const a = -1.9 + i * 0.42, bx = sx * 78 + Math.cos(a) * 18 * sx, by = -20 + Math.sin(a) * 40, L = (26 + (i * 37 % 17)) * spike; c.beginPath(); c.moveTo(bx - 7, by); c.lineTo(bx + sx * Math.cos(a) * L, by + Math.sin(a) * L * 0.7 - 4); c.lineTo(bx + 7, by + 6); c.closePath(); c.fill(); }
+  }
+  c.beginPath(); c.ellipse(0, 0, 72, 96, 0, 0, TAU); c.fillStyle = K(skin); c.fill();
+  const neat = 1 - sm(0.25, 0.6);
+  if (neat > 0) { c.save(); c.translate(0, -100); c.scale(1, 0.15 + 0.85 * neat); c.translate(0, 100); c.beginPath(); c.ellipse(0, -34, 76, 70, 0, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(40, -70, -22, -66); c.quadraticCurveTo(-58, -62, -74, -40); c.closePath(); c.fillStyle = K('#3a2a20'); c.fill(); if (!sil) { c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-22, -100); c.quadraticCurveTo(-26, -82, -24, -66); c.stroke(); } c.restore(); }
+  if (!sil && rabid > 0) for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * 30, -16, 18, 9, 0, 0, TAU); c.fillStyle = `rgba(70,40,70,${0.35 * rabid})`; c.fill(); }
+  // blush, then the painted diamonds (which run when he cries)
+  if (!sil) { const bl = sm(0.08, 0.4) * 0.5 + rabid * 0.15; if (bl > 0) for (const sx of [-1, 1]) { circlePath(c, sx * 46, 24, 13 + 4 * rabid); c.fillStyle = `rgba(216,54,47,${bl})`; c.fill(); } }
+  const mk = sm(0.3, 0.55);
+  if (mk > 0 && !sil) for (const sx of [-1, 1]) {
+    const run = 54 * weep * (sx > 0 ? 1 : 0.8); c.globalAlpha = A0 * (mk); c.fillStyle = '#2f5d9a';
+    c.beginPath(); c.moveTo(sx * 30, -66); c.lineTo(sx * 41, -30); c.lineTo(sx * 33, 6 + run * 0.3); c.lineTo(sx * 31, 6 + run); c.lineTo(sx * 27, 6 + run * 0.4); c.lineTo(sx * 19, -30); c.closePath(); c.fill();
+    if (weep > 0) { c.strokeStyle = 'rgba(47,93,154,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx * 24, 4); c.quadraticCurveTo(sx * 22, 30, sx * 25, 6 + run * 1.2); c.stroke(); }
+    c.globalAlpha = A0 * (1);
+  }
+  // the eyes: calm, then painted, then wide and bloodshot with pinprick pupils
+  const ew = lerp(11, 16, rabid), eh = lerp(7, 14, rabid), pr = lerp(4.6, 2, rabid);
+  for (const sx of [-1, 1]) {
+    const ex = sx * 30, ey = -30, jx = Math.sin(t * 23 + sx) * 2 * sm(0.8, 1), jy = Math.cos(t * 19 - sx) * 1.5 * sm(0.8, 1);
+    c.beginPath(); c.ellipse(ex, ey, ew * (sx > 0 ? 1 : 1 - 0.12 * rabid), eh, 0, 0, TAU); c.fillStyle = sil ? 'rgba(255,255,255,.08)' : '#fff'; c.fill();
+    if (sil) continue;
+    if (rabid > 0) { c.strokeStyle = `rgba(200,30,30,${0.7 * rabid})`; c.lineWidth = 0.9; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, r0 = ew * 0.95; c.beginPath(); c.moveTo(ex + Math.cos(a) * r0, ey + Math.sin(a) * eh * 0.95); c.lineTo(ex + Math.cos(a) * r0 * 0.55, ey + Math.sin(a + 0.4) * eh * 0.5); c.stroke(); } }
+    const lx = (o.lx || 0) * 5 + jx, ly = (o.ly || 0) * 3 + jy, iris = 1 - sm(0.3, 0.6);
+    if (iris > 0) { circlePath(c, ex + lx, ey + ly, 5.6); c.fillStyle = `rgba(92,58,30,${iris})`; c.fill(); }
+    circlePath(c, ex + lx, ey + ly, pr); c.fillStyle = '#111'; c.fill(); circlePath(c, ex + lx - 1.2, ey + ly - 1.4, 1.1); c.fillStyle = '#fff'; c.fill();
+  }
+  // brows: level and sensible, then arched, then one high and one stabbing down
+  if (!sil) {
+    c.strokeStyle = mixCol('#3a2a20', '#2a201a', clownA); c.lineWidth = lerp(4, 2.6, clownA) + 1.6 * rabid; c.lineCap = 'round';
     for (const sx of [-1, 1]) {
-      c.fillStyle = o.mark || '#2f5d9a'; c.beginPath(); c.moveTo(sx * 30, -66); c.lineTo(sx * 41, -30); c.lineTo(sx * 30, 6); c.lineTo(sx * 19, -30); c.closePath(); c.fill();
-      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(sx * 30, -30, 11, 8, 0, 0, TAU); c.fill();
-      c.fillStyle = '#111'; circlePath(c, sx * 30 + (o.lx || 0) * 5, -30 + (o.ly || 0) * 3, 4.2); c.fill();
-      c.strokeStyle = '#2a201a'; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.arc(sx * 30, -52, 22, Math.PI * (sx > 0 ? 1.18 : 1.42), Math.PI * (sx > 0 ? 1.58 : 1.82)); c.stroke();
-      c.fillStyle = 'rgba(216,54,47,.5)'; circlePath(c, sx * 46, 22, 13); c.fill();
+      const inner = lerp(-48, sx > 0 ? -40 : -60, rabid) + (-6 * clownA * (1 - rabid)), outer = lerp(-50, sx > 0 ? -72 : -58, rabid) - 4 * clownA, arch = lerp(-4, -16, clownA) * (1 - rabid * 0.5);
+      c.beginPath(); c.moveTo(sx * 14, inner); c.quadraticCurveTo(sx * 30, (inner + outer) / 2 + arch, sx * 46, outer); c.stroke();
     }
-    const g = o.grin == null ? 1 : o.grin;
-    c.beginPath(); c.moveTo(-52, 34); c.quadraticCurveTo(0, 34 + 52 * g, 52, 34); c.quadraticCurveTo(0, 34 + 22 * g, -52, 34); c.closePath();
+  }
+  // nose: his own, then the red one
+  const nz = sm(0.12, 0.4);
+  if (!sil && nz < 1) { c.globalAlpha = A0 * (1 - nz); c.strokeStyle = '#b07a5a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-3, -6); c.quadraticCurveTo(-9, 12, -2, 16); c.quadraticCurveTo(4, 18, 8, 14); c.stroke(); c.globalAlpha = A0 * (1); }
+  if (nz > 0) { circlePath(c, 0, 8, 15 * nz + 2 * rabid); c.fillStyle = K('#d8362f'); c.fill(); if (!sil) { circlePath(c, -5, 3, 4 * nz); c.fillStyle = 'rgba(255,255,255,.7)'; c.fill(); } }
+  // mouth: a polite smile, then the painted grin, then the shark
+  const polite = 1 - sm(0.25, 0.4), paint = sm(0.25, 0.4) * (1 - shark), g = lerp(0.6, 1.3, sm(0.3, 0.75));
+  if (!sil && polite > 0) { c.globalAlpha = A0 * (polite); c.strokeStyle = '#7a3a32'; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30 - 8 * m, 46); c.quadraticCurveTo(0, 60 + 10 * m, 30 + 8 * m, 46); c.stroke(); c.globalAlpha = A0 * (1); }
+  if (!sil && paint > 0) {
+    c.globalAlpha = A0 * (paint); c.beginPath(); c.moveTo(-52, 34); c.quadraticCurveTo(0, 34 + 52 * g, 52, 34); c.quadraticCurveTo(0, 34 + 22 * g, -52, 34); c.closePath();
     c.fillStyle = '#b3202a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.stroke();
-    c.beginPath(); c.moveTo(-44, 38); c.quadraticCurveTo(0, 38 + 36 * g, 44, 38); c.strokeStyle = '#2a0a0c'; c.lineWidth = 2; c.stroke();
-    circlePath(c, 0, 8, 15); c.fillStyle = '#d8362f'; c.fill(); circlePath(c, -5, 3, 4); c.fillStyle = 'rgba(255,255,255,.7)'; c.fill();
+    c.beginPath(); c.moveTo(-44, 38); c.quadraticCurveTo(0, 38 + 36 * g, 44, 38); c.strokeStyle = '#2a0a0c'; c.lineWidth = 2; c.stroke(); c.globalAlpha = A0 * (1);
+  }
+  if (shark > 0) {
+    const W = 64, top = 28, bot = 30 + 76 * (0.8 + 0.2 * rabid), up = 40, gape = 10 + 6 * Math.sin(t * 2.3) * rabid;
+    const T = u => [lerp(-W, W, u), top + (up - top) * 4 * u * (1 - u) * 0.5 - 6 * Math.sin(Math.PI * u) + 4 * Math.abs(u - 0.5)];
+    const L = u => [lerp(-W, W, u), top + (bot + gape - top) * Math.sin(Math.PI * u)];
+    c.globalAlpha = A0 * (shark); c.beginPath(); for (let i = 0; i <= 20; i++) { const [px, py] = T(i / 20); i ? c.lineTo(px, py) : c.moveTo(px, py); } for (let i = 20; i >= 0; i--) { const [px, py] = L(i / 20); c.lineTo(px, py); } c.closePath();
+    c.fillStyle = K('#2a0507'); c.fill(); if (!sil) { c.strokeStyle = '#7a0f16'; c.lineWidth = 3; c.stroke(); }
+    c.save(); c.clip(); c.fillStyle = sil ? 'rgba(255,255,255,.25)' : '#f8f4e6';
+    const rows = 1 + (m > 0.88 ? 1 : 0);
+    for (let r = 0; r < rows; r++) {
+      const n = 13, inset = r * 9, sz = 1 - r * 0.25;
+      for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n, [ax, ay] = T(u0), [bx, by] = T(u1), mx = (ax + bx) / 2; c.beginPath(); c.moveTo(ax, ay + inset); c.lineTo(bx, by + inset); c.lineTo(mx, (ay + by) / 2 + inset + 15 * sz); c.closePath(); c.fill(); }
+      for (let i = 0; i < n - 1; i++) { const u0 = (i + 0.5) / n, u1 = (i + 1.5) / n, [ax, ay] = L(u0), [bx, by] = L(u1), mx = (ax + bx) / 2; c.beginPath(); c.moveTo(ax, ay - inset); c.lineTo(bx, by - inset); c.lineTo(mx, (ay + by) / 2 - inset - 14 * sz); c.closePath(); c.fill(); }
+    }
+    c.restore(); c.globalAlpha = A0 * (1);
+  }
+  // tears: one painted tear on the sad clown, then real ones that will not stop
+  const painted = sm(0.5, 0.6) * (1 - weep);
+  if (!sil && painted > 0) { c.globalAlpha = A0 * (painted); c.fillStyle = '#2f9fd8'; c.beginPath(); c.moveTo(34, -12); c.quadraticCurveTo(40, 2, 34, 8); c.quadraticCurveTo(28, 2, 34, -12); c.fill(); c.globalAlpha = A0 * (1); }
+  if (weep > 0) for (const sx of [-1, 1]) {
+    const x0 = sx * 30, path = u => [x0 + sx * (6 * u + 10 * u * u), -20 + 118 * u];
+    c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 12; i++) { const [px, py] = path(i / 12); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+    c.strokeStyle = sil ? `rgba(190,215,255,${0.4 * weep})` : `rgba(120,185,240,${0.6 * weep})`; c.lineWidth = 5; c.stroke(); c.strokeStyle = `rgba(255,255,255,${0.5 * weep})`; c.lineWidth = 1.4; c.stroke();
+    for (let k = 0; k < 3; k++) {
+      const u = ((t * 0.32 + k / 3 + (sx > 0 ? 0.17 : 0)) % 1), [px, py] = path(u), a = Math.min(1, (1 - u) * 3) * weep, r = 5 + 1.4 * (k % 2);
+      c.beginPath(); c.moveTo(px, py - r * 2); c.quadraticCurveTo(px + r, py, px, py + r); c.quadraticCurveTo(px - r, py, px, py - r * 2); c.fillStyle = sil ? `rgba(210,230,255,${0.85 * a})` : `rgba(140,195,240,${0.9 * a})`; c.fill();
+      circlePath(c, px - r * 0.3, py - r * 0.2, r * 0.3); c.fillStyle = `rgba(255,255,255,${0.9 * a})`; c.fill();
+    }
   }
   c.restore();
 }
+// how far gone he is on each floor
+const MORPH = { 8: 0, 9: 0.05, 10: 0.11, 11: 0.17, 12: 0.24, 13: 0.31, 14: 0.38, 15: 0.44, 16: 0.5, 17: 0.55, 18: 0.6, 19: 0.66, 20: 0.73, 21: 0.79, 22: 0.84, 23: 0.88, 24: 0.92, 25: 0.96, 26: 1, 28: 1 };
+const morphAt = i => MORPH[i] != null ? MORPH[i] : i > 26 ? 1 : 0;
 // One of his white sheets. He has so many.
 const SHEET_TITLES = ['WHITE PAPER', 'KILLER APP', 'TERM SHEET', 'PITCH v9', 'ROADMAP', 'THE VISION', 'Q4: ONE MORE FLOOR', 'UBER FOR BALLS', 'BALL-AS-A-SERVICE', 'MONETIZE THE HOLE', 'SERIES A (SOON)', 'TAM: EVERYONE', 'PIVOT', '10x', 'SMILE.AI', 'IT WORKS ON MY MACHINE', 'GROUND FLOOR', 'WHY NOW', 'THE ASK', 'EXIT STRATEGY: NONE',
   'SYNERGY', 'PLATFORM PLAY', 'LEVERAGE THE BALL', 'DISRUPT GRAVITY', 'AI-FIRST', 'MY AI IS MY TEAM', 'DELIVERABLES', 'NORTH STAR METRIC', 'MOONSHOT', 'GO-TO-MARKET', 'BEST-IN-CLASS', 'BOIL THE OCEAN', 'SHIP IT', 'v0.0.1 (FINAL)', 'AGI (ALMOST)', 'PROMPT = PRODUCT', 'TEAM OF ONE', 'HOLE-AS-A-SERVICE', 'ECOSYSTEM', 'VERTICALS', 'POWER', 'MORE POWER', 'THOUGHT LEADERSHIP', 'SCALE EVERYTHING', 'FUN DOES NOT SCALE'];

@@ -161,6 +161,12 @@ function founderFloor() {
       }
       c.beginPath(); for (const p of arcPts(0, -40, 128, 52 * D2R, 128 * D2R)) c.lineTo(p[0], p[1]); for (const p of arcPts(0, -40, 162, 128 * D2R, 52 * D2R)) c.lineTo(p[0], p[1]); c.closePath(); c.fillStyle = '#5a0f16'; c.fill();
       c.fillStyle = '#fbf7ea'; for (let d = 55; d <= 125; d += 7) { if (Math.abs(d - 90) < 6) continue; const [x, y] = [137 * Math.cos(d * D2R), -40 + 137 * Math.sin(d * D2R)]; c.save(); c.translate(x, y); c.rotate(d * D2R - Math.PI / 2); rrPath(c, -5.5, -7, 11, 14, 3); c.fill(); c.restore(); }
+      // still in the suit: collar and tie under the chin, and one painted tear
+      c.fillStyle = '#f6f1e7'; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * 4, 128); c.lineTo(sx * 46, 124); c.lineTo(sx * 26, 160); c.closePath(); c.fill(); }
+      c.fillStyle = '#8f1c24'; c.beginPath(); c.moveTo(-11, 126); c.lineTo(11, 126); c.lineTo(8, 142); c.lineTo(-8, 142); c.closePath(); c.fill();
+      c.fillStyle = '#a3202a'; c.beginPath(); c.moveTo(-8, 142); c.lineTo(8, 142); c.lineTo(16, 182); c.lineTo(-16, 182); c.closePath(); c.fill();
+      c.fillStyle = '#e8b33c'; for (const [dx, dy] of [[0, 152], [-6, 166], [6, 166], [0, 178]]) { circlePath(c, dx, dy, 2.4); c.fill(); }
+      c.fillStyle = '#2f9fd8'; c.beginPath(); c.moveTo(62, -16); c.quadraticCurveTo(70, 2, 62, 10); c.quadraticCurveTo(54, 2, 62, -16); c.fill();
       text(c, 'I HAVE THE KILLER APP', 0, -118, 6.5, 'rgba(42,32,26,.75)', { font: MARKER });
     },
     live(c, t, b) {
@@ -312,7 +318,7 @@ function elevatorFloor() {
       c.strokeStyle = 'rgba(255,255,255,.05)'; for (let y = -650; y < 650; y += 23) { c.beginPath(); c.moveTo(-150, y); c.lineTo(150, y); c.stroke(); }
       text(c, 'THE ELEVATOR PITCH', 0, -636, 10, '#e8b33c'); text(c, 'you have 30 seconds', 0, -620, 4.6, 'rgba(255,255,255,.6)', { font: MONO });
       for (let i = 0; i < 10; i++) { const s = i & 1 ? -1 : 1; rrPath(c, 108 * s - 16, Y(i) + 30, 32, 18, 3); c.fillStyle = '#0c0c0c'; c.fill(); text(c, i ? '−' + i : 'G', 108 * s, Y(i) + 39.5, 9, '#e8532f', { font: MONO }); text(c, say[i], -30 * s, Y(i) + 52, 8, `rgba(246,241,231,${0.75 - i * 0.03})`, { font: MARKER }); }
-      c.save(); c.globalAlpha = 0.16; clownFace(c, 0, 420, 150); c.restore();
+      c.save(); c.globalAlpha = 0.2; founder(c, 0, 400, 150, morphAt(18)); c.restore();
       text(c, 'GOING DOWN', 0, 600, 7, 'rgba(255,255,255,.5)', { font: MONO });
     }
   });
@@ -332,7 +338,7 @@ function roadmapFloor() {
       for (const [t, x0, y0, x1, y1, col] of bars) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x1, y1 + 18); c.lineTo(x0, y0 + 18); c.closePath(); c.fillStyle = col; c.fill(); c.save(); c.translate((x0 + x1) / 2, (y0 + y1) / 2 + 10); c.rotate(Math.atan2(y1 - y0, x1 - x0)); text(c, t, 0, 0, 6, '#fff', { font: MONO }); c.restore(); c.save(); c.translate(x0, y0 - 10); c.rotate(Math.PI / 4); c.fillStyle = '#2a201a'; c.fillRect(-3, -3, 6, 6); c.restore(); }
       c.strokeStyle = '#d8362f'; c.lineWidth = 1.2; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(-600, -200); c.lineTo(-600, 220); c.stroke(); c.setLineDash([]); text(c, 'TODAY', -600, 150, 6, '#d8362f', { font: MONO }); text(c, 'TODAY', 250, 150, 6, '#d8362f', { font: MONO }); c.beginPath(); c.setLineDash([4, 3]); c.moveTo(250, -200); c.lineTo(250, 220); c.stroke(); c.setLineDash([]);
       text(c, 'DEADLINES SLIP ↓', -420, 120, 7, 'rgba(40,50,60,.5)', { font: MONO }); text(c, 'blocked: approval', 140, -180, 5, '#b3202a', { font: MONO }); text(c, 'this is not a game. this is a deliverable.', 520, -150, 6.5, 'rgba(42,32,26,.7)', { font: MARKER });
-      c.save(); c.globalAlpha = 0.5; clownFace(c, 850, -60, 46, { grin: 1.2 }); c.restore(); text(c, '↓', 728, 72, 12, '#2a201a', { font: MONO }); text(c, 'burn slower', 600, 40, 5, '#b3202a', { font: MONO });
+      c.save(); c.globalAlpha = 0.55; founder(c, 850, -80, 46, morphAt(22)); c.restore(); text(c, '↓', 728, 72, 12, '#2a201a', { font: MONO }); text(c, 'burn slower', 600, 40, 5, '#b3202a', { font: MONO });
       c.fillStyle = 'rgba(200,60,50,.12)'; c.fillRect(-900, 190, 1800, 40); text(c, 'SLIPPED', -300, 208, 8, 'rgba(180,40,30,.5)', { font: MONO }); text(c, 'SLIPPED', 480, 208, 8, 'rgba(180,40,30,.5)', { font: MONO });
     }
   });
@@ -359,7 +365,7 @@ function promptFloor() {
         text(c, a, 0, Y(i) + 62, 7, i === 9 ? '#d8362f' : '#58d67a', { font: MONO });
       });
       jargon(c, mulberry32(26), 30, 150, 640, 0.07, ['#58d67a']);
-      c.save(); c.globalAlpha = 0.18; clownFace(c, 0, 470, 160, { grin: 1.35 }); c.restore();
+      c.save(); c.globalAlpha = 0.2; founder(c, 0, 440, 160, morphAt(26)); c.restore();
       text(c, 'remember when this was a toy?', 0, 612, 6, 'rgba(239,232,214,.3)', { font: MARKER });
     }
   });
@@ -390,7 +396,7 @@ function hudText(i) {
   return [`No. ${t + 1}` + (n > 1 ? ` · Floor ${j + 1} of ${n}` : ''), t >= 4 ? F.title : TINS[t][0]];
 }
 // where he is in the glass: [alpha, size, x, y] as fractions of the tin
-const REFL = { 26: [0.06, 1.8, 0, 0.05], 8: [0.035, 0.16, -0.62, -0.6], 9: [0.045, 0.2, -0.58, -0.55], 10: [0.06, 0.26, -0.5, -0.5], 11: [0.07, 0.3, 0.5, -0.46], 12: [0.08, 0.36, 0.42, -0.4], 13: [0.09, 0.42, -0.36, -0.34], 14: [0.095, 0.46, 0.34, -0.3], 15: [0.1, 0.5, 0.3, -0.28], 16: [0.11, 0.58, -0.22, -0.2], 20: [0.04, 0.8, 0, -0.1], 21: [0.045, 0.95, 0.05, -0.05], 22: [0.04, 0.9, 0.2, -0.1], 23: [0.045, 1.1, -0.05, 0], 24: [0.06, 1.3, 0, 0], 25: [0.04, 1.6, 0, 0.05] };
+const REFL = { 26: [0.09, 1.8, 0, 0.05], 8: [0.053, 0.16, -0.62, -0.6], 9: [0.068, 0.2, -0.58, -0.55], 10: [0.09, 0.26, -0.5, -0.5], 11: [0.105, 0.3, 0.5, -0.46], 12: [0.12, 0.36, 0.42, -0.4], 13: [0.135, 0.42, -0.36, -0.34], 14: [0.143, 0.46, 0.34, -0.3], 15: [0.15, 0.5, 0.3, -0.28], 16: [0.165, 0.58, -0.22, -0.2], 20: [0.06, 0.8, 0, -0.1], 21: [0.068, 0.95, 0.05, -0.05], 22: [0.06, 0.9, 0.2, -0.1], 23: [0.068, 1.1, -0.05, 0], 24: [0.09, 1.3, 0, 0], 25: [0.06, 1.6, 0, 0.05] };
 const ROT = { 8: 0, 9: 0.05, 10: 0.12, 11: 0.18, 12: 0.25, 13: 0.33, 14: 0.38, 15: 0.44, 16: 0.5, 17: 0.6, 18: 0.66, 19: 0.72, 20: 0.8, 21: 0.84, 22: 0.87, 23: 0.9, 24: 0.94, 25: 0.97, 26: 1 };
 const QUIPS = ['That wasn’t fun. Good. Fun is for kids.', 'This has a point.', 'We are building something Important.', 'It Can Do Things.', 'That’s a learning.', 'Let’s take this offline.', 'Per my last floor.', 'It’s not a bug. It’s the roadmap.', 'Have you read my white paper?', 'One more floor and we ship.', 'I vibe coded this in a weekend.', 'This is going to make so much money.', 'Get in on the ground floor. It’s further down.', 'Don’t go. I have forty more ideas.', 'It’s like a ball. But Important.',
   'Let’s leverage that synergy.', 'It’s not a toy. It’s a platform.', 'Think bigger. Think vertical.', 'Love that energy. Let’s monetize it.', 'We should productize this.'];
