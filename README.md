@@ -1,4 +1,4 @@
-# Steelie
+# Ballz Hallz
 
 Pocket ball-bearing puzzles for the iPhone. Tilt the phone to roll a steel ball through little tin and wooden mazes. That is all it is. It is only a toy.
 

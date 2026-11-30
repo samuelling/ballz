@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Steelie">
+<meta name="apple-mobile-web-app-title" content="Ballz Hallz">
 <meta name="theme-color" content="#14110f">
-<title>Steelie</title>
+<title>Ballz Hallz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rye&family=DM+Mono:wght@400;500&family=Permanent+Marker&family=Bungee+Shade&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@
   .overlay.show { display:flex; }
   .card { background:var(--cream); color:var(--ink); border-radius:22px; padding:26px 24px 22px; max-width:340px; width:100%;
     box-shadow:0 20px 60px rgba(0,0,0,.5), inset 0 0 0 2px rgba(42,32,26,.12); text-align:center; }
-  .card h1 { font-family:'Rye', serif; font-weight:400; font-size:46px; margin:0; color:var(--rust); letter-spacing:1px; }
+  .card h1 { font-family:'Rye', serif; font-weight:400; font-size:40px; line-height:1.05; margin:0; color:var(--rust); letter-spacing:1px; }
   .card h2 { font-family:'Rye', serif; font-weight:400; font-size:30px; margin:0 0 6px; color:var(--rust); }
   .card .sub { margin:2px 0 16px; font-size:12px; letter-spacing:2.5px; text-transform:uppercase; opacity:.7; }
   .card p { font-size:14px; line-height:1.5; margin:0 0 14px; }
@@ -97,7 +97,7 @@
 
 <div id="title" class="overlay show">
   <div class="card">
-    <h1>Steelie</h1>
+    <h1>Ballz Hallz</h1>
     <div class="sub">Pocket ball-bearing puzzles</div>
     <p>Hold your phone flat like the little tin it is, and tilt to roll the steel ball. Drop through the brass&#8209;ringed hole to reach the floor below. Black holes send you back. Seat the ball in the cup to solve the tin.</p>
     <button class="btn big" id="startBtn">Start</button>
@@ -546,7 +546,7 @@ function ringFloor(o) {
     }
   });
 }
-const BULL1 = { gaps: [-90, 90, -90, 90, -90], start: [156, 90], palette: ['#2f5d73', '#efe3c4', '#c8432f', '#efe3c4', '#2f5d73', '#e8b33c'], labels: [['STEELIE', -Math.PI / 2, 14, 3], ['No. 1  BULLSEYE', Math.PI / 2, 9, 1.8]] };
+const BULL1 = { gaps: [-90, 90, -90, 90, -90], start: [156, 90], palette: ['#2f5d73', '#efe3c4', '#c8432f', '#efe3c4', '#2f5d73', '#e8b33c'], labels: [['BALLZ HALLZ', -Math.PI / 2, 13, 2.4], ['No. 1  BULLSEYE', Math.PI / 2, 9, 1.8]] };
 BULL1.spokes = [0, 1, 2, 3].map(i => { const ro = RINGS[i], ri = RINGS[i + 1]; return [BULL1.gaps[i] - laneOff(ro, (ro + ri) / 2), ri, ro]; });
 
 // --- spirals (Undertow) ---

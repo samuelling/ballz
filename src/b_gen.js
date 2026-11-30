@@ -82,7 +82,7 @@ function ringFloor(o) {
     }
   });
 }
-const BULL1 = { gaps: [-90, 90, -90, 90, -90], start: [156, 90], palette: ['#2f5d73', '#efe3c4', '#c8432f', '#efe3c4', '#2f5d73', '#e8b33c'], labels: [['STEELIE', -Math.PI / 2, 14, 3], ['No. 1  BULLSEYE', Math.PI / 2, 9, 1.8]] };
+const BULL1 = { gaps: [-90, 90, -90, 90, -90], start: [156, 90], palette: ['#2f5d73', '#efe3c4', '#c8432f', '#efe3c4', '#2f5d73', '#e8b33c'], labels: [['BALLZ HALLZ', -Math.PI / 2, 13, 2.4], ['No. 1  BULLSEYE', Math.PI / 2, 9, 1.8]] };
 BULL1.spokes = [0, 1, 2, 3].map(i => { const ro = RINGS[i], ri = RINGS[i + 1]; return [BULL1.gaps[i] - laneOff(ro, (ro + ri) / 2), ri, ro]; });
 
 // --- spirals (Undertow) ---
