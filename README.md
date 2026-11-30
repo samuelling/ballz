@@ -32,21 +32,24 @@ Once the app has arrived, each floor changes what tilting means:
 | The Pivot | The board only works standing on edge. Real gravity pulls the ball; you turn the whole wheel to lift it on the spokes. |
 | Liquidity | The ball is mercury. It splits on the rods and has to be pooled again in the dish. |
 | The A/B Test | Two balls. The one on the right goes the other way, sideways. Both have to get home. |
+| Feature Creep | An empty board and a short roll to the exit. Every couple of seconds he ships another feature onto it. |
 | The Roadmap | A to-do list. The ball is a pen, and what it has drawn is a wall for a few seconds. |
 | Scale | The ball grows with every user it eats. Small fits through the gate; only big can cross the moat. |
+| Async | The ball does what you told it most of a second ago. |
 | Stealth Mode | No picture. A ping that quickens near the way down, and a flash of light whenever you knock into something. |
 | The Runway | Seen from behind the ball, at night, with the months painted on the tarmac. Steer, and brake before the exit. |
+| The Hype Cycle | Seen from the side, on a consultant's chart, with gravity down the page. The peak needs a run-up. |
 | The Spreadsheet | No rolling. Tilt, and the ball slides until something stops it. |
 | The User Journey | You are the ball: lean to turn, tip away to roll. |
 | Vaporware | The product does not exist yet. Tilt moves the lamp, and you steer the shadow of the idea. |
 | The Bubble | You are inside it. The floor curves up and over, and the way out is overhead. |
 | The Platform | A cube. Roll over an edge and down becomes a different direction. |
 
-From the middle of this stretch the app also sticks things onto whatever floor you are on, more of them the longer you stay: "Rate this floor", "Invite 3 friends", "Sponsored". They can be tapped away.
+From the middle of this stretch the app also sticks things onto whatever floor you are on, more of them the longer you stay: "Rate this floor", "Invite 3 friends", "Sponsored". They can be tapped away. Stay longer still and the same app settles over the floor itself: "For you", "Welcome back", and a Continue button that is Solve by another name. Stock music arrives with the app, four chords and a clap, a little faster and louder at every stage.
 
-Then the app itself, which is the first tin again in a purple gradient, and the oubliette, where you are a ball among balls and every counter has stopped. There is a bell at the bottom of the oubliette. It is not on the roadmap. Ringing it, for no reason, takes the app away a piece at a time, and after that the floors go round for ever with nothing on top of them. Most floors have a bell somewhere.
+Then the app itself, which is the first tin again in a purple gradient; then The Founder, whose face is the board and is also yours, with eyes that open into holes, a nose that honks and a mouth that is the way down; and the oubliette, where you are a ball among balls and every counter has stopped. There is a bell at the bottom of the oubliette. It is not on the roadmap. Ringing it, for no reason, takes the app away a piece at a time, and after that the floors go round for ever with nothing on top of them. Most floors have a bell somewhere.
 
-It is three.js (vendored in `v2/vendor/`, MIT) with no build step: `v2/src/main.js` is the engine and the app that grows, `v2/src/floors.js` and `v2/src/floors2.js` are the floors, each one a function that returns its own scene, and `v2/src/kit.js` is the ball, the physics and the maze makers they share. The small dot in the corner opens sound, levelling and start over; add `#debug` to the address, or tap the dot five times, for a list of floors to jump to.
+It is three.js (vendored in `v2/vendor/`, MIT) with no build step: `v2/src/main.js` is the engine and the app that grows, `v2/src/floors.js`, `floors2.js` and `floors3.js` are the floors, each one a function that returns its own scene, and `v2/src/kit.js` is the ball, the physics and the maze makers they share. The small dot in the corner opens sound, levelling and start over; add `#debug` to the address, or tap the dot five times, for a list of floors to jump to.
 
 ## Invisible Hands, and the Chamber
 

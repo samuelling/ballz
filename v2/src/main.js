@@ -37,11 +37,11 @@ const dragAt = e => { const r = card.getBoundingClientRect(), m = Math.min(r.wid
 card.addEventListener('pointerdown', e => { if (!motion) dragAt(e); }); card.addEventListener('pointermove', e => { if (drag) dragAt(e); }); addEventListener('pointerup', () => { drag = null; }); addEventListener('pointercancel', () => { drag = null; });
 
 // ---------- sound ----------
-let AC = null, master, rollG, rollF, humG;
+let AC = null, master, rollG, rollF, humG, musG, noiseBuf;
 function audioInit() {
   if (AC) return; AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = S.muted ? 0 : 0.9; const lim = AC.createDynamicsCompressor(); master.connect(lim); lim.connect(AC.destination);
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = l * 2.2; }
-  const src = AC.createBufferSource(); src.buffer = nb; src.loop = true; rollF = AC.createBiquadFilter(); rollF.type = 'bandpass'; rollF.frequency.value = 300; rollF.Q.value = 0.9; rollG = AC.createGain(); rollG.gain.value = 0; src.connect(rollF); rollF.connect(rollG); rollG.connect(master); src.start();
+  const src = AC.createBufferSource(); src.buffer = nb; src.loop = true; rollF = AC.createBiquadFilter(); rollF.type = 'bandpass'; rollF.frequency.value = 300; rollF.Q.value = 0.9; rollG = AC.createGain(); rollG.gain.value = 0; src.connect(rollF); rollF.connect(rollG); rollG.connect(master); src.start(); noiseBuf = nb; musG = AC.createGain(); musG.gain.value = 0; musG.connect(master);
   const ho = AC.createOscillator(); ho.type = 'sawtooth'; ho.frequency.value = 46; const hf = AC.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 150; humG = AC.createGain(); humG.gain.value = 0; ho.connect(hf); hf.connect(humG); humG.connect(master); ho.start();
 }
 function tone(f, dur, vol, type = 'sine', f2) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02); }
@@ -51,8 +51,18 @@ const snd = {
   tick(v) { const a = clamp(v / 480, 0.04, 0.6); tone(1000 + Math.random() * 500, 0.05, a * 0.45, 'triangle'); tone(190, 0.08, a * 0.5, 'sine', 85); },
   bell(n) { const f = 523.25 * Math.pow(2, SCALE[n % SCALE.length] / 12); tone(f, 1.7, 0.26); tone(f * 2.76, 0.9, 0.08); tone(f * 5.4, 0.35, 0.035); },
   drop() { tone(520, 0.55, 0.3, 'sine', 62); }, ding() { tone(1318.5, 0.16, 0.1); setTimeout(() => tone(1760, 0.3, 0.1), 90); }, coin() { tone(1568, 0.08, 0.12, 'square'); setTimeout(() => tone(2093, 0.22, 0.12, 'square'), 70); },
-  ping(f, v) { tone(f, 0.13, v); }, hum(v) { if (AC) humG.gain.setTargetAtTime(v, AC.currentTime, 0.12); }
+  ping(f, v) { tone(f, 0.13, v); }, honk() { tone(233, 0.24, 0.22, 'sawtooth', 180); tone(311, 0.24, 0.1, 'square', 240); }, hum(v) { if (AC) humG.gain.setTargetAtTime(v, AC.currentTime, 0.12); }
 };
+
+// stock music. it arrives with the app: four chords and a clap, a little faster and louder every stage, and it never resolves.
+const CH = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], mf = m => 440 * Math.pow(2, (m - 69) / 12); let musT = 0, musN = 0;
+function note(f, at, v, dur, type = 'triangle') { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); g.connect(musG); o.start(at); o.stop(at + dur + 0.02); }
+function clap(at, v) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = 1900; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.09); s.connect(f); f.connect(g); g.connect(musG); s.start(at, Math.random()); s.stop(at + 0.1); }
+function music() {
+  if (!AC) return; const s = stage(), on = started && s >= 5 && s < 12 && !FLOORS[idx].quiet, t = AC.currentTime; musG.gain.setTargetAtTime(on ? 0.5 + (s - 5) * 0.08 : 0, t, 0.4); if (!on || AC.state !== 'running') { musT = 0; return; }
+  const step = 60 / (100 + s * 4) / 2; if (musT < t) musT = t + 0.05;
+  while (musT < t + 0.2) { const i = musN % 8, ch = CH[(musN >> 3) % 4]; note(mf(ch[[0, 2, 1, 2, 0, 2, 1, 2][i]] + 12), musT, 0.05, 0.3); if (i === 0) note(mf(ch[0] - 12), musT, 0.09, 0.5, 'sine'); if (i === 2 || i === 6) clap(musT, 0.07); if (s >= 8 && (musN * 7) % 5 === 0) note(mf(72 + [0, 2, 4, 7, 9][(musN * 3) % 5]), musT, 0.035, 0.5, 'sine'); musT += step; musN++; }
+}
 
 // ---------- the product ----------
 // stage 0 is a toy on a table. every stage adds a piece of app on top of it. pressing Solve adds them faster.
@@ -67,7 +77,7 @@ let stkT = 0; const stkMax = () => clamp(stage() - 5, 0, 5);
 function stickers(dt) { stkT += dt; if (stkT < 8 || busy) return; stkT = 0; if (card.querySelectorAll('.stk').length >= stkMax()) return; const el = document.createElement('button'); el.className = 'stk'; el.textContent = pick(STK) + '  ×'; el.style.left = (5 + Math.random() * 50) + '%'; el.style.top = (8 + Math.random() * 74) + '%'; el.style.transform = `rotate(${((Math.random() - 0.5) * 8).toFixed(1)}deg)`; el.onclick = () => el.remove(); card.append(el); }
 function hud() {
   const s = stage(), b = document.body; b.classList.toggle('p1', s >= 5); b.classList.toggle('p2', s >= 7); b.classList.toggle('p3', s >= 10);
-  document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', s >= +e.dataset.s && !e.dataset.off)); card.querySelectorAll('.stk').forEach((e, i) => { if (i >= stkMax()) e.remove(); });
+  document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', s >= +e.dataset.s && !e.dataset.off)); card.querySelectorAll('.stk').forEach((e, i) => { if (i >= stkMax()) e.remove(); }); if (FLOORS[idx].noKpi) $('#hKpi').classList.remove('on');
   $('#hName').textContent = FLOORS[idx].name + (s >= 7 ? '™' : ''); $('#hLvl').textContent = FLOORS[idx].end && idx === FLOORS.length - 1 ? 'LEVEL ∞ OF ∞' : `LEVEL ${idx + 1} OF ∞`; $('#hBar i').style.width = Math.min(96, 8 + idx * 6) + '%';
   $('#hCoin').textContent = s >= 5 ? `$${(S.coins * 1.2).toFixed(1)}K ARR` : `● ${S.coins}`; $('#hStreak').textContent = `🔥 ${S.streak}`; $('#hRank').textContent = `#${(48201 - S.coins * 137 - idx * 911).toLocaleString('en-US')}`; $('#kMrr').innerHTML = `$${(S.coins * 100).toLocaleString('en-US')} <em>▲ ${S.solves * 40 + 12}%</em>`;
 }
@@ -88,7 +98,7 @@ async function say(text, ms, col) { const l = $('#line'); l.textContent = text; 
 
 // ---------- what a floor is given ----------
 const E = { THREE, env, tilt, grav, get motion() { return motion; }, get spin() { return motion ? 0 : -spin; }, get stage() { return stage(); },
-  roll: v => snd.roll(v), tick: v => snd.tick(v), bell: n => snd.bell(n), ping: (f, v) => snd.ping(f, v), hum: v => snd.hum(v), toast, label,
+  roll: v => snd.roll(v), tick: v => snd.tick(v), bell: n => snd.bell(n), honk: () => snd.honk(), ping: (f, v) => snd.ping(f, v), hum: v => snd.hum(v), toast, label,
   fx(css) { cv.style.filter = css; }, badge(t) { $('#badge').textContent = t; },
   done() { next(); },
   fell() { S.falls++; S.streak = 0; hud(); const now = performance.now(); if (stage() >= 5 && now - lastFell > 9000) { lastFell = now; toast('That’s not a fall. That’s a learning.'); } },
@@ -116,16 +126,18 @@ async function solve() {
 }
 
 // ---------- the loop ----------
-let last = 0, tt = 0;
+let last = 0, tt = 0, prod = -1; const skin = $('#skin');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (!cur) return;
   input(dt); if (started) cur.update(dt); R.render(cur.scene, cur.camera); you(dt);
   const s = stage(); if (s >= 1) { const e = (now - t0) / 1000; $('#hTimer').textContent = `${(e / 60) | 0}:${(e % 60).toFixed(1).padStart(4, '0')}`; }
+  music(); const pr = s >= 6 ? clamp(((now - t0) / 1000 - 12) / 45 + S.solves * 0.12, 0, 1) : 0;   // the same app, settling over whatever this floor was
+  if (pr !== prod && (Math.abs(pr - prod) > 0.02 || pr === 0 || pr === 1)) { prod = pr; skin.style.opacity = prod; skin.lastElementChild.style.pointerEvents = prod > 0.5 ? 'auto' : 'none'; }
   if (started) stickers(dt); tt += dt; if (s >= 5 && started && !busy && tt > 11 && idx !== FLOORS.length - 1) { tt = 0; toast(pick(YOU)); }
 }
 
 // ---------- buttons ----------
-$('#hSolve').onclick = solve; $('#hReset').onclick = () => { if (!busy) { S.streak = 0; load(idx); } };
+$('#hSolve').onclick = solve; skin.lastElementChild.onclick = solve; $('#hReset').onclick = () => { if (!busy) { S.streak = 0; load(idx); } };
 document.querySelectorAll('#hCookie button').forEach(b => { b.onclick = () => { $('#hCookie').dataset.off = 1; hud(); }; });
 $('#hPro').onclick = () => toast('Pro is on the roadmap. Everything is on the roadmap.'); $('#hChat').onclick = solve;
 let taps = 0; $('#dot').onclick = () => { taps++; $('#menu').classList.add('on'); $('#jump').classList.toggle('on', debug || taps >= 5); $('#mSound').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); };

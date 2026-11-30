@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { BR, TAU, clamp, lerp, rng, tex, boardTex, pit, grain, steel, lights, fitCam, wallMesh, hitCircle, keepIn, roll, ringSegs, polar, maze } from './kit.js';
 import { abTest, scale, runway, sheet, shadow, bubble } from './floors2.js';
+import { creep, lag, hype, founder } from './floors3.js';
 
 const A = 640, GS = 720;   // how hard a full tilt pushes; how hard real gravity pulls when the board stands on edge
 const txt = (c, s, x, y, size, col, o = {}) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.font = `${o.w || 'bold'} ${size}px ${o.font || 'Georgia, serif'}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
@@ -294,8 +295,8 @@ function oubliette(E) {
 export const FLOORS = [
   { name: 'Bullseye', s: 0, make: t0 }, { name: 'Maze', s: 0, make: t1 }, { name: 'Rings', s: 0, make: t2 }, { name: 'Pins', s: 0, make: t3, after: 'people would pay for this.' },
   { name: 'Maze II', s: 1, make: t4 }, { name: 'Insert Coin', s: 2, make: t5, after: 'what if it played itself?' }, { name: 'Now With AI', s: 3, make: t6, after: 'huh. this could be a platform.' },
-  { name: 'The Pivot', s: 4, make: tWheel }, { name: 'Liquidity', s: 5, make: mercury }, { name: 'The A/B Test', s: 5, make: abTest }, { name: 'The Roadmap', s: 6, make: ink }, { name: 'Scale', s: 6, make: scale },
-  { name: 'Stealth Mode', s: 7, make: dark }, { name: 'The Runway', s: 7, make: runway }, { name: 'The Spreadsheet', s: 8, make: sheet }, { name: 'The User Journey', s: 8, make: firstPerson },
+  { name: 'The Pivot', s: 4, make: tWheel }, { name: 'Liquidity', s: 5, make: mercury }, { name: 'The A/B Test', s: 5, make: abTest }, { name: 'Feature Creep', s: 6, make: creep }, { name: 'The Roadmap', s: 6, make: ink }, { name: 'Scale', s: 6, make: scale },
+  { name: 'Async', s: 7, make: lag }, { name: 'Stealth Mode', s: 7, make: dark, quiet: true }, { name: 'The Runway', s: 7, make: runway }, { name: 'The Hype Cycle', s: 8, make: hype }, { name: 'The Spreadsheet', s: 8, make: sheet }, { name: 'The User Journey', s: 8, make: firstPerson },
   { name: 'Vaporware', s: 9, make: shadow }, { name: 'The Bubble', s: 9, make: bubble }, { name: 'The Platform', s: 10, make: cube, after: 'you did it. it’s the same app as everyone’s.' },
-  { name: 'Ballz', s: 11, make: tApp, end: true }, { name: 'Oubliette', s: 12, make: oubliette, end: true }
+  { name: 'Ballz', s: 11, make: tApp, end: true, after: 'one more thing.' }, { name: 'The Founder', s: 11, make: founder, end: true, noKpi: true }, { name: 'Oubliette', s: 12, make: oubliette, end: true }
 ];

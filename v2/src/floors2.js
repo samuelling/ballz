@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { BR, TAU, clamp, lerp, rng, tex, boardTex, pit, grain, steel, lights, fitCam, wallMesh, roll, ringSegs, polar } from './kit.js';
 
 const A = 640;
-const txt = (c, s, x, y, size, col, o = {}) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.font = `${o.w || 'bold'} ${size}px ${o.font || 'Arial, sans-serif'}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
-const tableOf = (scene, col, z = -17) => { const t = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: col, roughness: 1 })); t.position.z = z; t.receiveShadow = true; scene.add(t); };
-const frame = (hw, hh, h, mat) => wallMesh([[-hw - 3, -hh - 3, hw + 3, -hh - 3], [-hw - 3, hh + 3, hw + 3, hh + 3], [-hw - 3, -hh - 3, -hw - 3, hh + 3], [hw + 3, -hh - 3, hw + 3, hh + 3]], h, 6, mat);
-const HAND = { font: 'Caveat, "Bradley Hand", cursive', w: '500' };
+export const txt = (c, s, x, y, size, col, o = {}) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.font = `${o.w || 'bold'} ${size}px ${o.font || 'Arial, sans-serif'}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
+export const tableOf = (scene, col, z = -17) => { const t = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: col, roughness: 1 })); t.position.z = z; t.receiveShadow = true; scene.add(t); };
+export const frame = (hw, hh, h, mat) => wallMesh([[-hw - 3, -hh - 3, hw + 3, -hh - 3], [-hw - 3, hh + 3, hw + 3, hh + 3], [-hw - 3, -hh - 3, -hw - 3, hh + 3], [hw + 3, -hh - 3, hw + 3, hh + 3]], h, 6, mat);
+export const HAND = { font: 'Caveat, "Bradley Hand", cursive', w: '500' };
 
 // ---------- the A/B test: two balls. the right one does everything backwards, sideways. both have to get home. ----------
 export function abTest(E) {
