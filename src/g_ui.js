@@ -54,9 +54,27 @@ function openMenu() {
     grid.appendChild(b);
   }
   if (n < TINS.length - 2) { const b = document.createElement('div'); b.className = 'cell lock'; b.innerHTML = '<b>?</b>&nbsp;<div class="t">drop in to find out</div>'; grid.appendChild(b); }
+  fillDebug();
   [...document.querySelectorAll('#sens button')].forEach(b => b.classList.toggle('on', +b.dataset.s === sens));
   $('#menu').classList.add('show');
 }
+// ---------- debug: every floor, and a skip button ----------
+// Turn on with linglab.org/ballz/#debug, or tap the menu's title five times. It stays on until turned off.
+let debug = false;
+function setDebug(on) { debug = on; store.set('debug', on); document.body.classList.toggle('dbg', on); fillDebug(); }
+function jumpTo(i) { $('#end').classList.remove('show'); $('#toast').classList.remove('show'); avatarOn = false; closeMenu(); state = 'play'; runTimer = 0; enterFloor(clamp(i, 0, FLOORS.length - 1)); layout(); }
+function fillDebug() {
+  const g = $('#dbgGrid'); if (!debug || !g) return; g.innerHTML = '';
+  for (let i = 0; i < FLOORS.length; i++) {
+    const b = document.createElement('button'); b.className = 'dcell' + (i === floorIdx ? ' cur' : '');
+    b.innerHTML = `<b>${i + 1}</b>${floorAt(i).title}`; b.addEventListener('click', () => jumpTo(i)); g.appendChild(b);
+  }
+}
+let titleTaps = [];
+$('#menuTitle').addEventListener('click', () => { const t = performance.now(); titleTaps = titleTaps.filter(x => t - x < 2000).concat(t); if (titleTaps.length >= 5) { titleTaps = []; setDebug(!debug); toast(debug ? 'Debug on: every floor is listed, and Skip drops you one floor.' : 'Debug off.'); } });
+$('#dbgOff').addEventListener('click', () => { setDebug(false); toast('Debug off.'); });
+$('#bSkip').addEventListener('click', () => { initAudio(); if (floorIdx < FLOORS.length - 1) jumpTo(floorIdx + 1); });
+addEventListener('hashchange', () => { if (location.hash === '#debug') setDebug(true); });
 function closeMenu() { $('#menu').classList.remove('show'); if (state === 'menu') { state = prevState; last = performance.now(); } }
 $('#bLevels').addEventListener('click', () => { initAudio(); openMenu(); });
 $('#menuClose').addEventListener('click', closeMenu);
@@ -67,7 +85,7 @@ let rT = 0;
 addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (F) layout(); }, 80); });
 
 // ---------- boot ----------
-setMuted(muted);
+setMuted(muted); setDebug(store.get('debug', false) || location.hash === '#debug');
 enterFloor(clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
 window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get abyss() { return abyss; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
   n: FLOORS.length, tilt, physics, floorAt, go(i) { runTimer = 0; enterFloor(i); layout(); }, play() { state = 'play'; } };

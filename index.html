@@ -26,6 +26,12 @@
   #drops { font-size:11px; opacity:.6; letter-spacing:1px; margin-bottom:3px; }
   #bar { position:fixed; left:0; right:0; bottom:0; padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);
     display:flex; justify-content:center; gap:10px; }
+  #bSkip, #dbg { display:none; } body.dbg #bSkip { display:flex; } body.dbg #dbg { display:block; } body.dbg #grid { display:none; } body.dbg .tb { width:62px; }
+  #dbgGrid { display:grid; grid-template-columns:1fr 1fr; gap:5px; max-height:44vh; overflow:auto; touch-action:pan-y; margin:0 0 12px; }
+  .dcell { appearance:none; border:0; border-radius:9px; background:rgba(42,32,26,.08); color:var(--ink); padding:7px 8px; font:500 11px 'DM Mono', monospace; text-align:left; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dcell b { display:inline-block; min-width:20px; color:var(--rust); }
+  .dcell.cur { box-shadow:inset 0 0 0 2px var(--rust); }
+  #dbgOff { float:right; text-decoration:underline; cursor:pointer; opacity:.8; letter-spacing:1px; }
   .tb { appearance:none; border:0; background:rgba(255,255,255,.07); color:#efe4cb; border-radius:14px;
     padding:8px 0 7px; width:74px; display:flex; flex-direction:column; align-items:center; gap:4px;
     font:500 10px 'DM Mono', monospace; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
@@ -122,6 +128,8 @@
 </div>
 
 <div id="bar">
+  <button class="tb" id="bSkip" aria-label="Skip floor">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/><path d="M5 21h14"/></svg>Skip</button>
   <button class="tb" id="bRestart" aria-label="Restart">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v5h5"/></svg>Reset</button>
   <button class="tb" id="bLevels" aria-label="Puzzles">
@@ -160,6 +168,7 @@
   <div class="card">
     <h2 id="menuTitle">Puzzles</h2>
     <div id="grid"></div>
+    <div id="dbg"><div class="lbl">Debug · every floor <span id="dbgOff">turn off</span></div><div id="dbgGrid"></div></div>
     <div class="lbl">Tilt sensitivity</div>
     <div class="seg" id="sens"><button data-s="0">Calm</button><button data-s="1">Normal</button><button data-s="2">Twitchy</button></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="menuClose" style="width:100%">Back to the tin</button></div>
@@ -2122,9 +2131,27 @@ function openMenu() {
     grid.appendChild(b);
   }
   if (n < TINS.length - 2) { const b = document.createElement('div'); b.className = 'cell lock'; b.innerHTML = '<b>?</b>&nbsp;<div class="t">drop in to find out</div>'; grid.appendChild(b); }
+  fillDebug();
   [...document.querySelectorAll('#sens button')].forEach(b => b.classList.toggle('on', +b.dataset.s === sens));
   $('#menu').classList.add('show');
 }
+// ---------- debug: every floor, and a skip button ----------
+// Turn on with linglab.org/ballz/#debug, or tap the menu's title five times. It stays on until turned off.
+let debug = false;
+function setDebug(on) { debug = on; store.set('debug', on); document.body.classList.toggle('dbg', on); fillDebug(); }
+function jumpTo(i) { $('#end').classList.remove('show'); $('#toast').classList.remove('show'); avatarOn = false; closeMenu(); state = 'play'; runTimer = 0; enterFloor(clamp(i, 0, FLOORS.length - 1)); layout(); }
+function fillDebug() {
+  const g = $('#dbgGrid'); if (!debug || !g) return; g.innerHTML = '';
+  for (let i = 0; i < FLOORS.length; i++) {
+    const b = document.createElement('button'); b.className = 'dcell' + (i === floorIdx ? ' cur' : '');
+    b.innerHTML = `<b>${i + 1}</b>${floorAt(i).title}`; b.addEventListener('click', () => jumpTo(i)); g.appendChild(b);
+  }
+}
+let titleTaps = [];
+$('#menuTitle').addEventListener('click', () => { const t = performance.now(); titleTaps = titleTaps.filter(x => t - x < 2000).concat(t); if (titleTaps.length >= 5) { titleTaps = []; setDebug(!debug); toast(debug ? 'Debug on: every floor is listed, and Skip drops you one floor.' : 'Debug off.'); } });
+$('#dbgOff').addEventListener('click', () => { setDebug(false); toast('Debug off.'); });
+$('#bSkip').addEventListener('click', () => { initAudio(); if (floorIdx < FLOORS.length - 1) jumpTo(floorIdx + 1); });
+addEventListener('hashchange', () => { if (location.hash === '#debug') setDebug(true); });
 function closeMenu() { $('#menu').classList.remove('show'); if (state === 'menu') { state = prevState; last = performance.now(); } }
 $('#bLevels').addEventListener('click', () => { initAudio(); openMenu(); });
 $('#menuClose').addEventListener('click', closeMenu);
@@ -2135,7 +2162,7 @@ let rT = 0;
 addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (F) layout(); }, 80); });
 
 // ---------- boot ----------
-setMuted(muted);
+setMuted(muted); setDebug(store.get('debug', false) || location.hash === '#debug');
 enterFloor(clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
 window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get abyss() { return abyss; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
   n: FLOORS.length, tilt, physics, floorAt, go(i) { runTimer = 0; enterFloor(i); layout(); }, play() { state = 'play'; } };

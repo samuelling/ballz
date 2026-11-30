@@ -13,6 +13,7 @@ Pocket ball-bearing puzzles for the iPhone. Tilt the phone to roll a steel ball 
 - At the bottom is the oubliette, where you become a ball among balls. It is a trap anyone can fall into once they forget how to play. The way out is remembering.
 - Along the way the game changes shape: rotating rings, bumpers, a railless high wire you can fall off, mirrored controls, a spinning board, teleporting hats, a chaser, timed gates, darkness, a 3D camera that drops down behind the ball, a floor where 3D glasses decide which walls are real, and three side-scrollers (an elevator pitch, a Gantt chart, and his chat with his AI).
 - Progress is saved per floor. **Reset** restarts the current tin; **Puzzles** jumps to any tin you have reached; **Level** treats the way you are holding the phone as flat.
+- **Debug:** open `linglab.org/ballz/#debug`, or tap the menu's title five times. Puzzles then lists every floor to jump to, and a Skip button drops you one floor. It stays on until you tap "turn off" in the menu.
 - Without motion sensors (a desktop, or inside an embedded frame) drag the board or use the arrow keys.
 
 ## What it's about
