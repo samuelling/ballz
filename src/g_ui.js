@@ -29,7 +29,7 @@ function noMotion() {
 $('#startBtn').addEventListener('click', () => {
   let p = null;
   try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') p = DeviceOrientationEvent.requestPermission(); } catch (e) { p = Promise.reject(e); }
-  initAudio(); wake();
+  initAudio(); wake(); setTimeout(() => { sfxWin(0); sfxHonk(1.2); }, 60);
   const check = () => setTimeout(() => { if (!motionOK) noMotion(); }, 1300);
   if (p) p.then(r => { if (r === 'granted') { listenMotion(); check(); } else noMotion(); }).catch(() => noMotion());
   else if ('DeviceOrientationEvent' in window) { listenMotion(); check(); } else noMotion();

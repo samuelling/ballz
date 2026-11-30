@@ -41,6 +41,43 @@
   .card h2 { font-family:'Rye', serif; font-weight:400; font-size:30px; margin:0 0 6px; color:var(--rust); }
   .card .sub { margin:2px 0 16px; font-size:12px; letter-spacing:2.5px; text-transform:uppercase; opacity:.7; }
   .card p { font-size:14px; line-height:1.5; margin:0 0 14px; }
+  /* the title: far too much, for what it is */
+  .flashy { background:#14110f; -webkit-backdrop-filter:none; backdrop-filter:none; overflow:hidden; padding:20px; }
+  .flashy .rays { position:absolute; left:50%; top:50%; width:240vmax; height:240vmax; margin:-120vmax 0 0 -120vmax; background:repeating-conic-gradient(#b3202a 0 9deg, #e8b33c 9deg 18deg); animation:fspin 40s linear infinite; }
+  .flashy::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 46%, rgba(0,0,0,0) 0 28%, rgba(10,6,4,.78) 100%); pointer-events:none; }
+  .marquee { position:relative; z-index:1; width:100%; max-width:330px; text-align:center; padding:26px 16px 18px; border-radius:26px; background:radial-gradient(circle at 50% 20%, #7a1620, #2a070c 75%);
+    border:7px dotted #ffe9a0; animation:fbulbs .5s steps(1) infinite; box-shadow:0 0 0 5px #2a070c, 0 0 38px 8px rgba(255,214,110,.55), 0 24px 60px rgba(0,0,0,.6); }
+  .marquee .kicker { font:500 12px 'DM Mono', monospace; letter-spacing:4px; color:#ffe9a0; animation:fblink 1.1s steps(2) infinite; }
+  .marquee h1 { margin:6px 0 0; font:400 56px/0.98 'Bungee Shade', 'Rye', serif; letter-spacing:1px; background:linear-gradient(100deg,#ffd24a 0%,#fff6c9 22%,#ffffff 34%,#ffb300 50%,#fff6c9 72%,#ffd24a 100%); background-size:260% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; filter:drop-shadow(0 3px 0 #5a0f16) drop-shadow(0 0 14px rgba(255,200,80,.6)); animation:fshimmer 2.4s linear infinite, fwobble 3.2s ease-in-out infinite; }
+  .ballwrap { height:74px; position:relative; margin:8px 0 2px; }
+  .ball { position:absolute; left:50%; top:0; width:40px; height:40px; margin-left:-20px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #fff 0 8%, #eef1f4 14%, #aab1b8 38%, #545b62 66%, #24282c 90%, #3f454a 100%);
+    box-shadow:0 0 18px 4px rgba(255,255,255,.55); animation:fbounce .9s cubic-bezier(.3,0,.7,1) infinite alternate; }
+  .ballshadow { position:absolute; left:50%; bottom:2px; width:44px; height:9px; margin-left:-22px; border-radius:50%; background:rgba(0,0,0,.55); animation:fshadow .9s cubic-bezier(.3,0,.7,1) infinite alternate; }
+  .ticker { position:relative; height:22px; margin:4px 0 14px; }
+  .ticker span { position:absolute; left:-8px; right:-8px; top:0; font:400 15px 'Rye', serif; color:#fff6dc; letter-spacing:.5px; white-space:nowrap; opacity:0; animation:ftick 8s linear infinite; text-shadow:0 0 10px rgba(255,220,130,.7); }
+  .ticker span:nth-child(2) { animation-delay:2s; } .ticker span:nth-child(3) { animation-delay:4s; } .ticker span:nth-child(4) { animation-delay:6s; }
+  .marquee .btn.big { background:linear-gradient(#ffe27a,#f2b01e); color:#5a0f16; font:400 26px 'Rye', serif; letter-spacing:5px; padding:13px; border-radius:16px; box-shadow:0 5px 0 #8f5d0a, 0 0 0 0 rgba(255,226,122,.8); animation:fpulse 1.1s ease-out infinite; }
+  .marquee .intro { margin:16px 0 0; font:400 11px/1.5 'DM Mono', monospace; color:rgba(255,246,220,.72); }
+  .marquee .yet { display:inline-block; font:400 17px 'Permanent Marker', cursive; color:#ffd24a; opacity:0; transform:rotate(-7deg) scale(1.7); animation:fyet .35s cubic-bezier(.2,1.6,.4,1) 3.4s forwards; }
+  .burst { position:absolute; width:78px; height:78px; display:flex; align-items:center; justify-content:center; background:#ffd24a; color:#8f1c24; clip-path:polygon(100.0% 50.0%,88.0% 58.7%,95.0% 71.7%,80.5% 74.3%,81.2% 89.1%,66.9% 85.1%,61.1% 98.7%,50.0% 89.0%,38.9% 98.7%,33.1% 85.1%,18.8% 89.1%,19.5% 74.3%,5.0% 71.7%,12.0% 58.7%,0.0% 50.0%,12.0% 41.3%,5.0% 28.3%,19.5% 25.7%,18.8% 10.9%,33.1% 14.9%,38.9% 1.3%,50.0% 11.0%,61.1% 1.3%,66.9% 14.9%,81.2% 10.9%,80.5% 25.7%,95.0% 28.3%,88.0% 41.3%); z-index:2; animation:fspin 9s linear infinite; }
+  .burst b { font:400 13px/1.05 'Rye', serif; animation:fspin 9s linear infinite reverse; transform-origin:50% 50%; display:block; }
+  .burst.b1 { left:-26px; top:-28px; } .burst.b1 b { font-size:17px; rotate:-14deg; }
+  .burst.b2 { right:-28px; top:118px; width:84px; height:84px; background:#fff6dc; } .burst.b2 b { font-size:11px; rotate:10deg; }
+  .spark { position:absolute; font-style:normal; color:#fff; font-size:20px; text-shadow:0 0 10px #ffe9a0; animation:ftwinkle 1.4s ease-in-out infinite; z-index:2; pointer-events:none; }
+  .spark.s1 { left:14%; top:64px; } .spark.s2 { right:16%; top:44px; animation-delay:.5s; font-size:14px; } .spark.s3 { left:20%; top:196px; animation-delay:.9s; font-size:13px; } .spark.s4 { right:24%; top:212px; animation-delay:.2s; } .spark.s5 { left:46%; top:16px; animation-delay:1.1s; font-size:12px; }
+  @keyframes fspin { to { transform:rotate(360deg); } }
+  @keyframes fbulbs { 0% { border-color:#ffe9a0; } 50% { border-color:#ff6a4a; } }
+  @keyframes fblink { 0% { opacity:1; } 50% { opacity:.35; } }
+  @keyframes fshimmer { from { background-position:130% 0; } to { background-position:-130% 0; } }
+  @keyframes fwobble { 0%,100% { transform:rotate(-2.5deg) scale(1); } 50% { transform:rotate(2.5deg) scale(1.05); } }
+  @keyframes fbounce { from { transform:translateY(0) scale(1,1); } 92% { transform:translateY(30px) scale(1,1); } to { transform:translateY(33px) scale(1.12,.86); } }
+  @keyframes fshadow { from { transform:scale(.55); opacity:.3; } to { transform:scale(1.05); opacity:.8; } }
+  @keyframes ftick { 0% { opacity:0; transform:scale(.7); } 3% { opacity:1; transform:scale(1.08); } 6%,21% { opacity:1; transform:scale(1); } 25%,100% { opacity:0; transform:scale(1.25); } }
+  @keyframes fpulse { 0% { box-shadow:0 5px 0 #8f5d0a, 0 0 0 0 rgba(255,226,122,.85); } 100% { box-shadow:0 5px 0 #8f5d0a, 0 0 0 20px rgba(255,226,122,0); } }
+  @keyframes fyet { to { opacity:1; transform:rotate(-7deg) scale(1); } }
+  @keyframes ftwinkle { 0%,100% { opacity:0; transform:scale(.3) rotate(0deg); } 50% { opacity:1; transform:scale(1.2) rotate(45deg); } }
+  @media (prefers-reduced-motion: reduce) { .flashy *, .flashy .rays { animation-duration:0.01s !important; animation-iteration-count:1 !important; } .ticker span:first-child { opacity:1; } .marquee .yet { opacity:1; } }
   .card .fine { font-size:11.5px; opacity:.65; margin:14px 0 0; }
   .btn { appearance:none; border:0; border-radius:14px; background:var(--ink); color:var(--cream); font:500 15px 'DM Mono', monospace;
     letter-spacing:1px; padding:13px 22px; cursor:pointer; }
@@ -95,13 +132,18 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path id="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sound</button>
 </div>
 
-<div id="title" class="overlay show">
-  <div class="card">
-    <h1>Ballz Hallz</h1>
-    <div class="sub">Pocket ball-bearing puzzles</div>
-    <p>Hold your phone flat like the little tin it is, and tilt to roll the steel ball. Drop through the brass&#8209;ringed hole to reach the floor below. Black holes send you back. Seat the ball in the cup to solve the tin.</p>
-    <button class="btn big" id="startBtn">Start</button>
-    <p class="fine">Lock portrait rotation for best results. “Level” sets the way you’re holding the phone as flat.</p>
+<div id="title" class="overlay show flashy">
+  <div class="rays"></div>
+  <div class="marquee">
+    <div class="burst b1"><b>NEW!</b></div>
+    <div class="burst b2"><b>1 BALL<br>INCLUDED</b></div>
+    <i class="spark s1">✦</i><i class="spark s2">✦</i><i class="spark s3">✦</i><i class="spark s4">✦</i><i class="spark s5">✦</i>
+    <div class="kicker">★ &nbsp;INTRODUCING&nbsp; ★</div>
+    <h1>Ballz<br>Hallz</h1>
+    <div class="ballwrap"><div class="ball"></div><div class="ballshadow"></div></div>
+    <div class="ticker"><span>THE WORLD’S MOST ADVANCED TIN</span><span>NOW WITH GRAVITY!</span><span>ROLLS IN EVERY DIRECTION*</span><span>DOES ABSOLUTELY NOTHING!</span></div>
+    <button class="btn big" id="startBtn">PLAY</button>
+    <div class="intro">*downhill. it’s a tin with a ball in it.<br>it doesn’t have a point. <i class="yet">yet.</i></div>
   </div>
 </div>
 
@@ -1929,7 +1971,7 @@ function noMotion() {
 $('#startBtn').addEventListener('click', () => {
   let p = null;
   try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') p = DeviceOrientationEvent.requestPermission(); } catch (e) { p = Promise.reject(e); }
-  initAudio(); wake();
+  initAudio(); wake(); setTimeout(() => { sfxWin(0); sfxHonk(1.2); }, 60);
   const check = () => setTimeout(() => { if (!motionOK) noMotion(); }, 1300);
   if (p) p.then(r => { if (r === 'granted') { listenMotion(); check(); } else noMotion(); }).catch(() => noMotion());
   else if ('DeviceOrientationEvent' in window) { listenMotion(); check(); } else noMotion();
