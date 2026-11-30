@@ -18,17 +18,17 @@ function applyCalib(v) {
   const cr = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
   return [0, 1, 2].map(i => v[i] * c + cr[i] * s + k[i] * kv * (1 - c));
 }
-function onOrient(e) { if (e.beta == null || e.gamma == null) return; motionOK = true; rawG = gravFromOrient(e.beta, e.gamma); }
+function onOrient(e) { if (e.beta == null || e.gamma == null) return; motionOK = true; drag = null; rawG = gravFromOrient(e.beta, e.gamma); }
 function listenMotion() { if (!motionListening) { addEventListener('deviceorientation', onOrient); motionListening = true; } }
-function screenAngle() { const a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0); return ((a % 360) + 360) % 360; }
+function screenAngle() { const a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0; return ((a % 360) + 360) % 360; }
 
 function updateTilt(dt) {
   let tx = 0, ty = 0;
-  if (drag) { tx = drag.tx; ty = drag.ty; }
-  else if (motionOK && rawG) {
+  if (motionOK && rawG) {
     const v = applyCalib(rawG), dx = v[0], dy = -v[1], a = screenAngle();
     if (a === 90) { tx = dy; ty = -dx; } else if (a === 270) { tx = -dy; ty = dx; } else if (a === 180) { tx = -dx; ty = -dy; } else { tx = dx; ty = dy; }
-  } else {
+  } else if (drag) { tx = drag.tx; ty = drag.ty; }
+  else {
     tx = ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0);
     ty = ((keys.ArrowDown || keys.s) ? 1 : 0) - ((keys.ArrowUp || keys.w) ? 1 : 0);
     tx *= 0.22; ty *= 0.22;
@@ -37,7 +37,7 @@ function updateTilt(dt) {
   const f = 1 - Math.exp(-dt * 30);
   tilt.x += (tx - tilt.x) * f; tilt.y += (ty - tilt.y) * f;
 }
-cv.addEventListener('pointerdown', e => { drag = { sx: e.clientX, sy: e.clientY, tx: 0, ty: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener('pointerdown', e => { if (motionOK) return; drag = { sx: e.clientX, sy: e.clientY, tx: 0, ty: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
 cv.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   let tx = (e.clientX - drag.sx) / 140, ty = (e.clientY - drag.sy) / 140; const m = Math.hypot(tx, ty);

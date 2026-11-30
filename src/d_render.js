@@ -7,7 +7,7 @@ let vpx = 0, vpy = 0, theta = 0, clock = 0;
 const tilt = { x: 0, y: 0 };
 
 function layout() {
-  W = innerWidth; H = innerHeight; DPR = Math.min(3, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight; DPR = Math.min(3, devicePixelRatio || 1); DPR = Math.max(1, Math.min(DPR, Math.sqrt(4.2e6 / (W * H))));  // big tablets: keep the pixel count phone-sized so frames stay fast
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   const top = $('#top').getBoundingClientRect().bottom, bot = $('#bar').getBoundingClientRect().top;
   availH = Math.max(100, bot - top - 12); availW = W - 20; cx = W / 2; cy = top + 6 + availH / 2;

@@ -1141,7 +1141,7 @@ let vpx = 0, vpy = 0, theta = 0, clock = 0;
 const tilt = { x: 0, y: 0 };
 
 function layout() {
-  W = innerWidth; H = innerHeight; DPR = Math.min(3, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight; DPR = Math.min(3, devicePixelRatio || 1); DPR = Math.max(1, Math.min(DPR, Math.sqrt(4.2e6 / (W * H))));  // big tablets: keep the pixel count phone-sized so frames stay fast
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   const top = $('#top').getBoundingClientRect().bottom, bot = $('#bar').getBoundingClientRect().top;
   availH = Math.max(100, bot - top - 12); availW = W - 20; cx = W / 2; cy = top + 6 + availH / 2;
@@ -1711,12 +1711,12 @@ function updOubliette(dt) {
 
 // ---------- loop ----------
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
   updateTilt(dt);
   const playing = state === 'play' || state === 'end';
   if (desc) { desc.u += dt; if (desc.u >= desc.dur) finishDescent(); }
   else if (playing) {
-    acc += dt; let n = 0; while (acc >= STEP && n < 12 && !desc) { physics(STEP); acc -= STEP; n++; } if (n === 12) acc = 0;
+    acc += dt; let n = 0; while (acc >= STEP && n < 24 && !desc) { physics(STEP); acc -= STEP; n++; } if (n === 24) acc = 0;
     updStamp(dt); if (oub) updOubliette(dt);
     const pb = player();
     if (F.cam3 && pb) cam3T = ((pb.state === 'fall' && pb.hole === F.exit) || pb.state === 'hidden') ? 0 : F.t > 0.9 ? 1 : 0;
@@ -1751,17 +1751,17 @@ function applyCalib(v) {
   const cr = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
   return [0, 1, 2].map(i => v[i] * c + cr[i] * s + k[i] * kv * (1 - c));
 }
-function onOrient(e) { if (e.beta == null || e.gamma == null) return; motionOK = true; rawG = gravFromOrient(e.beta, e.gamma); }
+function onOrient(e) { if (e.beta == null || e.gamma == null) return; motionOK = true; drag = null; rawG = gravFromOrient(e.beta, e.gamma); }
 function listenMotion() { if (!motionListening) { addEventListener('deviceorientation', onOrient); motionListening = true; } }
-function screenAngle() { const a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0); return ((a % 360) + 360) % 360; }
+function screenAngle() { const a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0; return ((a % 360) + 360) % 360; }
 
 function updateTilt(dt) {
   let tx = 0, ty = 0;
-  if (drag) { tx = drag.tx; ty = drag.ty; }
-  else if (motionOK && rawG) {
+  if (motionOK && rawG) {
     const v = applyCalib(rawG), dx = v[0], dy = -v[1], a = screenAngle();
     if (a === 90) { tx = dy; ty = -dx; } else if (a === 270) { tx = -dy; ty = dx; } else if (a === 180) { tx = -dx; ty = -dy; } else { tx = dx; ty = dy; }
-  } else {
+  } else if (drag) { tx = drag.tx; ty = drag.ty; }
+  else {
     tx = ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0);
     ty = ((keys.ArrowDown || keys.s) ? 1 : 0) - ((keys.ArrowUp || keys.w) ? 1 : 0);
     tx *= 0.22; ty *= 0.22;
@@ -1770,7 +1770,7 @@ function updateTilt(dt) {
   const f = 1 - Math.exp(-dt * 30);
   tilt.x += (tx - tilt.x) * f; tilt.y += (ty - tilt.y) * f;
 }
-cv.addEventListener('pointerdown', e => { drag = { sx: e.clientX, sy: e.clientY, tx: 0, ty: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener('pointerdown', e => { if (motionOK) return; drag = { sx: e.clientX, sy: e.clientY, tx: 0, ty: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
 cv.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   let tx = (e.clientX - drag.sx) / 140, ty = (e.clientY - drag.sy) / 140; const m = Math.hypot(tx, ty);

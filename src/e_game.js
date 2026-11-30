@@ -237,12 +237,12 @@ function updOubliette(dt) {
 
 // ---------- loop ----------
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
   updateTilt(dt);
   const playing = state === 'play' || state === 'end';
   if (desc) { desc.u += dt; if (desc.u >= desc.dur) finishDescent(); }
   else if (playing) {
-    acc += dt; let n = 0; while (acc >= STEP && n < 12 && !desc) { physics(STEP); acc -= STEP; n++; } if (n === 12) acc = 0;
+    acc += dt; let n = 0; while (acc >= STEP && n < 24 && !desc) { physics(STEP); acc -= STEP; n++; } if (n === 24) acc = 0;
     updStamp(dt); if (oub) updOubliette(dt);
     const pb = player();
     if (F.cam3 && pb) cam3T = ((pb.state === 'fall' && pb.hole === F.exit) || pb.state === 'hidden') ? 0 : F.t > 0.9 ? 1 : 0;
