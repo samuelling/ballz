@@ -35,7 +35,7 @@ function updateTilt(dt) {
   }
   const m = Math.hypot(tx, ty); if (m > 1) { tx /= m; ty /= m; }
   const f = 1 - Math.exp(-dt * 30);
-  tilt.x += (tx - tilt.x) * f; tilt.y += (ty - tilt.y) * f;
+  IH.own.x += (tx - IH.own.x) * f; IH.own.y += (ty - IH.own.y) * f; tilt.x = IH.own.x + IH.px; tilt.y = IH.own.y + IH.py;   // plus whatever hand is pushing from elsewhere
 }
 cv.addEventListener('pointerdown', e => { if (motionOK) return; drag = { sx: e.clientX, sy: e.clientY, tx: 0, ty: 0, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
 cv.addEventListener('pointermove', e => {

@@ -14,7 +14,7 @@ function updHUD() {
 }
 function enterFloor(i) {
   floorIdx = i; F = floorAt(i); resetFloor(F); F.cupState = 0; desc = null; stamp = null; cupHold = 0; theta = 0; oub = null; acc = 0; abyss = F.abyss ? { z: 0, v: 0, t: 0, phase: 'fall', flash: 0, chomp: 0 } : null;
-  balls = [mkBall(F.start.x, F.start.y)];
+  balls = [mkBall(F.start.x, F.start.y)]; F.sheets = F.sheets.filter(s => !s.rt); IH.since = clock;
   for (const j of F.jugs) balls.push(mkBall(j.x, j.y, { kind: 'jug', col: j.col, rust: j.rust }));
   cam3 = 0; cam3T = 0; const c = camFor(F, F.start); cam.x = c.x; cam.y = c.y;
   const t = tinOf(i);
@@ -98,7 +98,7 @@ function dropBall(b, h, isExit) {
   if (h.cover) h.cover.gone = true;
   if (!b.kind) {
     if (!isExit) { drops++; runDrops++; updHUD(); reflBoost = 1; if (floorIdx >= 10 && Math.random() < 0.5) say(floorIdx >= 20 && Math.random() < 0.7 ? DEEP_QUIPS : QUIPS); }
-    sfxDrop(isExit); haptic(0);
+    sfxDrop(isExit); haptic(0); IH.fall = 1;
   }
 }
 function physics(dt) {
@@ -153,7 +153,7 @@ function physics(dt) {
     } else {
       imp = collideStatic(b, mode3, now); imp = Math.max(imp, collideRotors(b), bounds(b), collideStatic(b, mode3, now));
     }
-    if (imp > 35 && now - b.lastHit > 25) { b.lastHit = now; tick(imp); if (imp > 380) haptic(); }
+    if (imp > 35 && now - b.lastHit > 25) { b.lastHit = now; tick(imp); if (!b.kind) IH.flinch = Math.max(IH.flinch, clamp(imp / 700, 0, 1)); if (imp > 380) haptic(); }
     if (b.lock && Math.hypot(b.x - b.lock.x, b.y - b.lock.y) > 22) b.lock = null;
     if (b.z) continue;
     let gone = false;
@@ -246,7 +246,7 @@ function abyssPhysics(dt) {
 
 // ---------- the oubliette ----------
 let introT = 0, chatterAt = 0;
-function say(list) { toast('“' + list[(Math.random() * list.length) | 0] + '”', 2600); }
+function say(list) { toast('“' + (memberLine() || list[(Math.random() * list.length) | 0]) + '”', 2600); }   // the Chamber gets into what he says
 // in his last quarter he won't stop talking
 function chatter() { if (tinOf(floorIdx) === 8 && state === 'play' && !desc && clock > chatterAt) { chatterAt = clock + 13 + Math.random() * 8; say(DEEP_QUIPS); } }
 const MURMUR = JARGON.concat(['my AI is my team', 'we got deliverables', 'one more floor', 'more power', 'ship it', 'it has a point', 'it is important', 'it can do things', 'synergy', 'scale', 'my platform', 'my vision', 'leverage', 'circle back', 'unicorn']);
@@ -297,7 +297,7 @@ function frame(now) {
     if (pb) { const v = ballView(pb) || pb, c = camFor(F, v), f = 1 - Math.exp(-dt * 7); let dx = c.x - cam.x; if (F.cube) dx -= F.ww * Math.round(dx / F.ww); cam.x += dx * f; cam.y += (c.y - cam.y) * f; }
     if (timerOn && state === 'play') { tinTimer += dt; runTimer += dt; }
   }
-  reflBoost = Math.max(0, reflBoost - dt * 0.8);
+  reflBoost = Math.max(0, reflBoost - dt * 0.8); IH.flinch *= Math.exp(-dt * 5); IH.fall *= Math.exp(-dt * 2.5);
   $('#clock').textContent = fmt(tinTimer);
   audioFrame(playing && !desc); chatter(); if (avatarOn) drawAvatar();
   const t0 = performance.now(); draw(); drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1;

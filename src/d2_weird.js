@@ -44,7 +44,7 @@ function rotAt(i) {
 const FX = { echo: 1, refl: 1, giants: 1, wob: 1 };
 let ROTL = 0, PK = 1, fb = null, fbx = null, glitchAt = 8, glitchT = 0, lungeAt = 20, lungeT = -9;
 function rotBegin(k) {
-  ROTL = state === 'play' || state === 'end' ? rotAt(floorIdx) : 0;
+  ROTL = state === 'play' || state === 'end' ? clamp(Math.max(rotAt(floorIdx), NET.weird, NET.depth * 0.5, clock - IH.tearT < 1.2 ? 0.6 : 0), 0, 1) : 0;
   PK = 1 + ROTL * (1.1 + 0.9 * Math.sin(clock * 0.7));          // the walls lean in and out
   if (ROTL > 0.05 && FX.wob) { const z = 1 + 0.014 * ROTL * Math.sin(clock * 0.9); ctx.scale(z, z); }   // breathing. (no turning: a turned canvas is slow to fill)
 }

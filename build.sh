@@ -1,3 +1,3 @@
 #!/bin/sh
 # Assembles index.html from src/. Edit the parts in src/, then run this.
-cd "$(dirname "$0")" && { cat src/head.html; echo '<script>'; cat src/a_core.js src/a2_tex.js src/b_gen.js src/c_floors.js src/d_render.js src/d2_weird.js src/e_game.js src/f_io.js src/g_ui.js; echo '</script>'; echo '</body>'; echo '</html>'; } > index.html
+cd "$(dirname "$0")" && { cat src/head.html; echo '<script>'; cat src/a_core.js src/a2_tex.js src/b_gen.js src/c_floors.js src/d_render.js src/d2_weird.js src/e_game.js src/f_io.js src/f2_hands.js src/g_ui.js; echo '</script>'; echo '</body>'; echo '</html>'; } > index.html

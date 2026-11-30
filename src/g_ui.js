@@ -4,7 +4,7 @@
 let capT = 0, capLast = null, capAt = 0;
 function showSheet(s, force) {
   const now = performance.now(); if (!force && s === capLast && now - capAt < 5000) return; capLast = s; capAt = now;
-  const el = $('#sheetcap'); el.querySelector('b').textContent = s.title; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  const el = $('#sheetcap'); el.querySelector('b').textContent = (!s.rt && memberWord()) || s.title; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(capT); capT = setTimeout(() => el.classList.remove('show'), 1900);
 }
 let toastT = 0;
@@ -85,9 +85,9 @@ let rT = 0;
 addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (F) layout(); }, 80); });
 
 // ---------- boot ----------
-loadHeads(); setMuted(muted); setDebug(store.get('debug', false) || location.hash === '#debug');
+loadHeads(); setupHands(); setMuted(muted); setDebug(store.get('debug', false) || location.hash === '#debug');
 enterFloor(clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
-window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get abyss() { return abyss; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, HEADS, FX, get cam() { return cam; }, get rot() { return ROTL; }, lungeNow() { lungeAt = 0; }, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
+window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get abyss() { return abyss; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, HEADS, FX, NET, IH, setNet, get hands() { return hands; }, get member() { return member; }, get cam() { return cam; }, get rot() { return ROTL; }, lungeNow() { lungeAt = 0; }, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
   n: FLOORS.length, tilt, physics, floorAt, go(i) { runTimer = 0; enterFloor(i); layout(); }, play() { state = 'play'; } };
 if (document.fonts && document.fonts.load) Promise.all(['20px Rye', '12px "DM Mono"', '12px "Permanent Marker"', '12px "Bungee Shade"'].map(f => document.fonts.load(f))).then(() => { for (const k in fcache) delete fcache[k]._wp; layout(); }).catch(() => {});
 requestAnimationFrame(t => { last = t; frame(t); });

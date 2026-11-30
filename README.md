@@ -19,13 +19,24 @@ Pocket ball-bearing puzzles for the iPhone. Tilt the phone to roll a steel ball 
 - **Debug:** open `linglab.org/ballz/#debug`, or tap the menu's title five times. Puzzles then lists every floor to jump to, and a Skip button drops you one floor. It stays on until you tap "turn off" in the menu.
 - Without motion sensors (a desktop, or inside an embedded frame) drag the board or use the arrow keys.
 
+## Invisible Hands, and the Chamber
+
+Ballz Hallz is the Meridian Chamber of Commerce (https://linglab.org/chamber/) made into a ball game, so it speaks the Chamber's network, through [Invisible Hands](https://linglab.org/invisiblehands/).
+
+- **A room.** Open **Puzzles** and use the Invisible Hands panel to start or join a room, or open the game with `?room=<code>`. A room you were already in on a Chamber member's site, in the same tab, follows you in. The mark by the clock shows when you are linked; untick "Let others move my controls" to stop it at once.
+- **What others can move.** The ten controls every Chamber member has, doing tin things: `source` (which member bleeds in), `bleed` (his speech, his sheets and then photographs turn into theirs), `motif` (the ball becomes their logo), `rot` (his words turn), `palette` (the tin takes their colours), `depth` (the lights go), `pulse` (a flash of them), `visitor` (their trapped character whispers to you), `weird` (the picture comes apart), `glitch` (it tears). Then six of its own: `pushX` and `pushY` (a white glove shoves the tin from the side, on top of your own tilt), `summon` (him, at the glass), `speak`, `honk` and `sheet` (drops one of his white sheets, or one of their photographs, by the ball).
+- **What it reports.** The Chamber's five readings (`depth`, how far down you are; `dwell`; `dive`, the ball's speed; `flinch`, knocks; `count`, learnings), plus `fall`, `tiltX` and `tiltY` (your phone as a tilt controller for anything else in the room), and `x`, `y`. Other people playing in the same room, on the same floor, roll through your tin as faint balls.
+- **Alone.** With a Chamber member open in another tab of the same browser, the two find each other the way members do: the tin slowly bleeds that member in, and the member rots in proportion to how deep you are down here.
+
+Only numbers from 0 to 1 travel; the words and pictures come from the Chamber's own `atoms.json` files and are drawn as canvas text. `invisible-hands.js` is a copy of protocol 1 from the Invisible Hands repo.
+
 ## What it's about
 
 The game leans on James Carse's *Finite and Infinite Games*. Every tin is a finite game: it can be won, and winning ends it (the cup stamps SOLVED! and gives way). The founder only makes things that can be won, finished and delivered, and his AI is glad to help. The descent is what happens when everything has to have a point. The way out of the oubliette is to remember that the toy was for playing with.
 
 ## Code
 
-`index.html` is the whole game apart from five `.webp` sprite sheets of the sculpts, which it loads from beside itself (it falls back to drawn art if they are missing). There are no other dependencies beyond Google Fonts. It is assembled from the parts in `src/` by `./build.sh`: edit `src/`, run the script, commit both.
+`index.html` is the whole game apart from `invisible-hands.js` and five `.webp` sprite sheets of the sculpts, which it loads from beside itself (it falls back to drawn art if they are missing). There are no other dependencies beyond Google Fonts. It is assembled from the parts in `src/` by `./build.sh`: edit `src/`, run the script, commit both.
 
 | File | What's in it |
 |---|---|
@@ -38,6 +49,7 @@ The game leans on James Carse's *Finite and Infinite Games*. Every tin is a fini
 | `src/d2_weird.js` | The sculpted head and props, picture distortion, the turning tower, the giants |
 | `src/e_game.js` | Physics, floor mechanics, the oubliette |
 | `src/f_io.js` | Tilt/drag/keys input, sound effects, the waltz |
+| `src/f2_hands.js` | Invisible Hands and the Chamber network: controls, readings, the same-browser channel, what comes in |
 | `src/g_ui.js` | Buttons, menu, boot |
 
 The scripts that rendered the sculpts are in `tools/render/`.

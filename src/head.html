@@ -22,6 +22,8 @@
     display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; }
   #lvlName { font-family:'Rye', serif; font-size:19px; letter-spacing:.5px; line-height:1.1; }
   #lvlNo { font-size:11px; opacity:.6; letter-spacing:2px; text-transform:uppercase; margin-bottom:3px; }
+  #ihMark { display:none; justify-content:flex-end; margin-bottom:4px; pointer-events:auto; font-size:11px; } #ihMark.on { display:flex; }
+  #ihMark .ih-pop { right:0; left:auto; } #ihBox { margin:4px 0 6px; font-size:13px; } #ihWrap .fine a { color:inherit; }
   #clock { text-align:right; font-size:20px; font-variant-numeric:tabular-nums; }
   #drops { font-size:11px; opacity:.6; letter-spacing:1px; margin-bottom:3px; }
   #bar { position:fixed; left:0; right:0; bottom:0; padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);
@@ -124,7 +126,7 @@
 
 <div id="top">
   <div><div id="lvlNo">No. 1</div><div id="lvlName">Bullseye</div></div>
-  <div><div id="drops"></div><div id="clock">0:00.0</div></div>
+  <div><div id="ihMark"></div><div id="drops"></div><div id="clock">0:00.0</div></div>
 </div>
 
 <div id="bar">
@@ -171,10 +173,12 @@
     <div id="dbg"><div class="lbl">Debug · every floor <span id="dbgOff">turn off</span></div><div id="dbgGrid"></div></div>
     <div class="lbl">Tilt sensitivity</div>
     <div class="seg" id="sens"><button data-s="0">Calm</button><button data-s="1">Normal</button><button data-s="2">Twitchy</button></div>
+    <div id="ihWrap" hidden><div class="lbl">Invisible Hands</div><div id="ihBox"></div>
+      <p class="fine">Lets someone, somewhere else, push your tin around and haunt it. This tin speaks the network of the <a href="https://linglab.org/chamber/" target="_blank" rel="noopener">Meridian Chamber of Commerce</a>: open a member in another tab, or share a room with one, and they bleed into each other. The deeper you go down here, the worse it gets up there.</p></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="menuClose" style="width:100%">Back to the tin</button></div>
   </div>
 </div>
 
 <div id="sheetcap"><span>from the desk of the founder</span><b></b><i></i></div>
 <div id="toast"><canvas id="toastFace"></canvas><span id="toastMsg"></span></div>
-
+<script src="invisible-hands.js"></script>

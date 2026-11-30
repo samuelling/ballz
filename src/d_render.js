@@ -123,6 +123,7 @@ function prep(G) {
 }
 let sprites = {};
 function sprite(k, kind, col) {
+  if (kind === 'steel' && NET.motif > 0.5 && netAllow) { const m = memberSprite(k); if (m) return m; }
   const key = (k * 100 | 0) + kind + (col || ''); if (sprites[key]) return sprites[key];
   const rr = BALL_R * k, size = Math.ceil(rr * 2 + 4), m = size / 2, cn = document.createElement('canvas'); cn.width = cn.height = size; const c = cn.getContext('2d');
   const g = c.createRadialGradient(m - rr * 0.35, m - rr * 0.42, rr * 0.02, m, m, rr);
@@ -225,7 +226,7 @@ function drawFloorLive(c) {
   const t = F.t || 0, pb = player();
   for (const h of F.holes) if (h.blink) { const o = holeOpen(h, t); if (o > 0.03) drawHole(c, h, h.r * o); else if (!h.eye) { circlePath(c, h.x, h.y, h.r); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.8; c.setLineDash([2, 2]); c.stroke(); c.setLineDash([]); } if (h.eye && o < 0.97) { c.strokeStyle = '#2a201a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(h.x - h.r, h.y); c.quadraticCurveTo(h.x, h.y + h.r * 0.5, h.x + h.r, h.y); c.stroke(); } }
   for (const p of F.plates) { circlePath(c, p.x, p.y, p.r - 3); c.fillStyle = p.on ? '#58d67a' : '#b33a30'; c.fill(); }
-  for (const s of F.sheets) if (s.cover && !s.gone) drawSheet(c, s);
+  for (const s of F.sheets) if (s.cover && !s.gone) drawLooseSheet(c, s);
   for (const z of F.zones) if (z.type === 'fan') { const g = 0.5 + 0.5 * Math.sin(t * TAU / z.gust), m = Math.hypot(z.fx, z.fy); c.strokeStyle = `rgba(255,255,255,${0.1 + 0.3 * g})`; c.lineWidth = 0.8; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const u = (i * 0.37 + t * (0.2 + 0.5 * g)) % 1, x = lerp(z.x0, z.x1, (i * 0.618) % 1) + z.fx / m * u * 40, y = lerp(z.y0, z.y1, (i * 0.381) % 1) + z.fy / m * u * 40; c.beginPath(); c.moveTo(x, y); c.lineTo(x + z.fx / m * 12, y + z.fy / m * 12); c.stroke(); } }
   if (F.live) F.live(c, t, pb);
   if (F.oub && oub) for (const s of oub.sheets) if (s.fall >= 1) drawSheet(c, s);
@@ -270,9 +271,9 @@ function draw() {
   vpx = -tbx * VANISH * k; vpy = -tby * VANISH * k;
   ctx.drawImage(V.body, 0, 0);
   ctx.save(); ctx.translate(ox, oy); clipFace(F, k); rotBegin(k);
-  if (abyss && abyss.phase === 'fall') { drawAbyss(k); rotEnd(k); glass(k); ctx.restore(); drawStamp(); return; }
-  if (F.cube) { drawCube(k); rotEnd(k); glass(k); ctx.restore(); drawStamp(); return; }
-  if (cam3 > 0.002) { draw3D(k); rotEnd(k); glass(k); drawReflection(k); ctx.restore(); drawStamp(); return; }
+  if (abyss && abyss.phase === 'fall') { drawAbyss(k); rotEnd(k); glass(k); drawNet(k); ctx.restore(); drawStamp(); return; }
+  if (F.cube) { drawCube(k); rotEnd(k); glass(k); drawNet(k); ctx.restore(); drawStamp(); return; }
+  if (cam3 > 0.002) { draw3D(k); rotEnd(k); glass(k); drawReflection(k); drawNet(k); ctx.restore(); drawStamp(); return; }
   ctx.save(); ctx.rotate(theta); ctx.translate(-cam.x * k, -cam.y * k);
   if (F.pit) { ctx.fillStyle = '#050505'; ctx.fillRect(-V.fw * 2, -V.fh * 2, 4 * V.fw, 4 * V.fh); if (VN) { ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(-tilt.x * 70 * k, -tilt.y * 70 * k); const q = 0.5 * k / VN.k; ctx.scale(q, q); img(VN, VN.base); img(VN, VN.top); ctx.restore(); } U(c => { for (const p of F.pads) { c.fillStyle = '#16171a'; c.fillRect(p.x0 + 3, p.y0 + 5, p.x1 - p.x0, p.y1 - p.y0); } }); }
   img(V, V.base); drawExitHole(k); U(drawFloorLive); drawShadows(0);
@@ -281,11 +282,12 @@ function draw() {
   if (!K && !F.oub) { img(V, V.top); U(c => drawDyn(c, true)); }
   if (!done) drawBalls(0);
   if (F.decks.length) { drawDecks(); drawShadows(1); drawBalls(1); }
+  drawGhosts(k, (x, y) => { const p = pt(x, y, BALL_R); return [p[0], p[1], 1]; });
   if (stampGlow > 0 && F.cup0) U(c => { const p = Math.min(1, stampGlow), d = F.cup0; circlePath(c, d.x, d.y, d.r + 4 + p * 10); c.strokeStyle = `rgba(255,220,130,${0.6 * (1 - p)})`; c.lineWidth = 2; c.stroke(); });
   darkness(k);
   ctx.restore();
   if (F.oub) drawOubOverlay(k);
-  rotEnd(k); glass(k); drawReflection(k);
+  rotEnd(k); glass(k); drawReflection(k); drawNet(k);
   ctx.restore();
   drawStamp();
 }
@@ -337,9 +339,11 @@ function draw3D(k) {
   for (const b of balls) { const v = ballView(b); if (!v) continue; const c0 = proj(v.x, v.y, BALL_R); if (c0[2] > 10) items.push({ z: c0[2] - 0.5, ball: b, v, c0 }); }
   if (F.cam3 && floorIdx >= 20 && HEADS.turn && FX.giants) for (const g of giants(F).side) { const p = proj(g.x, g.y, 0); if (p[2] > 40) items.push({ z: p[2], giant: g, p }); }
   if (F.props && HEADS.props) for (const q of F.props) { const p = proj(q.x, q.y, 0); if (p[2] > 14) items.push({ z: p[2], prop: q, p }); }
+  for (const g of IH.ghosts.values()) if (g.dx != null) { const c0 = proj(g.dx, g.dy, BALL_R); if (c0[2] > 10) items.push({ z: c0[2], ghost: c0 }); }
   items.sort((a, b) => b.z - a.z);
   for (const it of items) {
     if (it.giant) drawGiant(it);
+    else if (it.ghost) { const r = BALL_R * fl / it.z; ctx.save(); ctx.globalAlpha = 0.45; ctx.drawImage(sprite(k, 'steel'), it.ghost[0] - r, it.ghost[1] - r, 2 * r, 2 * r); ctx.restore(); }
     else if (it.prop) { const h = it.prop.s * 1.5 * fl / it.z; ctx.beginPath(); ctx.ellipse(it.p[0], it.p[1], h * 0.34, h * 0.1, 0, 0, TAU); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); ctx.drawImage(HEADS.props, PROPI[it.prop.k][1] * 256, 0, 256, 256, it.p[0] - h / 2, it.p[1] - h * 0.86, h, h); }
     else if (it.q) { const q = it.q; ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fillStyle = it.col; ctx.fill(); ctx.strokeStyle = it.col; ctx.lineWidth = 1; ctx.stroke(); if (it.hi) { ctx.strokeStyle = it.hi; ctx.lineWidth = Math.max(1, F.wallT * fl / it.z * 0.6); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q[3][0], q[3][1]); ctx.lineTo(q[2][0], q[2][1]); ctx.stroke(); } }
     else if (it.peg) { const r = it.peg.r * fl / it.z; ctx.fillStyle = it.peg.bumper ? '#8a1612' : '#6e5216'; ctx.fillRect(it.a[0] - r, it.b[1], 2 * r, it.a[1] - it.b[1]); ctx.beginPath(); ctx.ellipse(it.b[0], it.b[1], r, r * 0.45, 0, 0, TAU); ctx.fillStyle = it.peg.bumper ? '#e23a31' : '#d8b25a'; ctx.fill(); }
