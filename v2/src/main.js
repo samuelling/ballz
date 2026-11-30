@@ -1,4 +1,4 @@
-// Ballz Hallz, rebuilt. The engine: one renderer, the tilt, the sound, and the product that slowly grows over the toy.
+// MEGAballz, rebuilt. The engine: one renderer, the tilt, the sound, and the product that slowly grows over the toy.
 import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { FLOORS } from './floors.js';
@@ -260,7 +260,7 @@ function setupHands() {
     P('glitch', 'Glitch (tear it)', 'trig'), P('pulse', 'Pulse (a flash)', 'trig'), P('summon', 'Summon him', 'trig'), P('speak', 'He speaks', 'trig'), P('honk', 'Honk', 'trig'), P('bell', 'Ring a bell', 'trig'), P('portal', 'Open a portal to the old tin', 'trig')];
   const LAB = { depth: 'Depth (how far down)', dwell: 'Dwell (time on this floor)', dive: 'Dive (ball speed)', flinch: 'Flinch (knocks)', count: 'Count (learnings)', fall: 'Fall (dropped in a hole)', tiltX: 'Tilt left · right', tiltY: 'Tilt toward · away', x: 'Ball across', y: 'Ball down' };
   const outs = Object.keys(OUT).map(id => ({ id, label: LAB[id], get: OUT[id] }));
-  try { hands = window.InvisibleHands.create({ app: 'ballz-hallz', name: 'Ballz Hallz', params, outs, stateHz: 10, allow: netAllow }); } catch (e) { hands = null; return; }
+  try { hands = window.InvisibleHands.create({ app: 'ballz-hallz', name: 'MEGAballz', params, outs, stateHz: 10, allow: netAllow }); } catch (e) { hands = null; return; }
   hands.on('allow', v => { netAllow = !!v; try { localStorage.setItem('chamber:net', v ? 'on' : 'off'); } catch (e) {} if (!v) { for (const k in NET) NET[k] = 0; IH.px = IH.py = 0; } netFx(); });
   // a room follows you around in this tab: in from a Chamber member's site, and down through a portal to the old tin and back
   hands.on('status', st => { try { if (st === 'on' && hands.room) sessionStorage.setItem('ih-room', hands.room); if (st === 'off' && !hands.room) sessionStorage.removeItem('ih-room'); } catch (e) {} $('#ihMark').classList.toggle('on', st === 'on'); });
@@ -271,7 +271,7 @@ function setupHands() {
 let bc = null; try { bc = new BroadcastChannel('chamber'); } catch (e) {}
 if (bc) {
   bc.onmessage = ev => { const m = ev.data || {}; if (m.t === 'set' && (m.to === 'ballz' || m.to === '*') && typeof m.v === 'number' && typeof m.p === 'string') setNet(m.p, m.v); };
-  setInterval(() => { if (!cur || !started) return; const o = {}; for (const q of ['depth', 'dwell', 'dive', 'flinch', 'count']) o[q] = Math.round(OUT[q]() * 1000) / 1000; try { bc.postMessage({ t: 'st', slug: 'ballz', name: 'Ballz Hallz', outs: o, p: Object.assign({}, NET), allow: netAllow }); } catch (e) {} }, 500);
+  setInterval(() => { if (!cur || !started) return; const o = {}; for (const q of ['depth', 'dwell', 'dive', 'flinch', 'count']) o[q] = Math.round(OUT[q]() * 1000) / 1000; try { bc.postMessage({ t: 'st', slug: 'ballz', name: 'MEGAballz', outs: o, p: Object.assign({}, NET), allow: netAllow }); } catch (e) {} }, 500);
 }
 
 // ---------- the loop ----------

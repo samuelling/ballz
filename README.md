@@ -1,4 +1,4 @@
-# Ballz Hallz
+# MEGAballz
 
 Pocket ball-bearing puzzles for the iPhone. Tilt the phone to roll a steel ball through little tin and wooden mazes. That is all it is. It is only a toy.
 
@@ -68,7 +68,7 @@ It is three.js (vendored in `v2/vendor/`, MIT) with no build step: `v2/src/main.
 
 ## Invisible Hands, and the Chamber (the original, `v1/`)
 
-Ballz Hallz is the Meridian Chamber of Commerce (https://linglab.org/chamber/) made into a ball game, so it speaks the Chamber's network, through [Invisible Hands](https://linglab.org/invisiblehands/).
+MEGAballz is the Meridian Chamber of Commerce (https://linglab.org/chamber/) made into a ball game, so it speaks the Chamber's network, through [Invisible Hands](https://linglab.org/invisiblehands/).
 
 - **A room.** Open **Puzzles** and use the Invisible Hands panel to start or join a room, or open the game with `?room=<code>` (the front door joins the room itself; add `v1/` to the address for the original). A room you were already in on a Chamber member's site, in the same tab, follows you in. The mark by the clock shows when you are linked; untick "Let others move my controls" to stop it at once.
 - **What others can move.** The ten controls every Chamber member has, doing tin things: `source` (which member bleeds in), `bleed` (his speech, his sheets and then photographs turn into theirs), `motif` (the ball becomes their logo), `rot` (his words turn), `palette` (the tin takes their colours), `depth` (the lights go), `pulse` (a flash of them), `visitor` (their trapped character whispers to you), `weird` (the picture comes apart), `glitch` (it tears). Then six of its own: `pushX` and `pushY` (a white glove shoves the tin from the side, on top of your own tilt), `summon` (him, at the glass), `speak`, `honk` and `sheet` (drops one of his white sheets, or one of their photographs, by the ball).

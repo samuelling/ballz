@@ -1,6 +1,6 @@
 
 // ---------- Invisible Hands, and the Meridian Chamber of Commerce ----------
-// Ballz Hallz is the Chamber, made into a ball game. So it speaks the Chamber's network: the same ten controls
+// MEGAballz is the Chamber, made into a ball game. So it speaks the Chamber's network: the same ten controls
 // every member site has (source, bleed, motif, rot, palette, depth, pulse, visitor, weird, glitch), the same five
 // readings (depth, dwell, dive, flinch, count), the same same-browser channel, and the same Invisible Hands rooms.
 // On top of that, things only a tin has: a hand that pushes it, him, a honk, a white sheet.
@@ -102,7 +102,7 @@ function setupHands() {
     { id: 'tiltY', label: 'Tilt toward · away', get: () => clamp(0.5 + IH.own.y * 1.25, 0, 1) },
     { id: 'x', label: 'Ball across', get: () => { const b = pb(); return b ? clamp(0.5 + b.x / (2 * W()[0]), 0, 1) : 0.5; } },
     { id: 'y', label: 'Ball down', get: () => { const b = pb(); return b ? clamp(0.5 + b.y / (2 * W()[1]), 0, 1) : 0.5; } }];
-  try { hands = InvisibleHands.create({ app: 'ballz-hallz', name: 'Ballz Hallz', params, outs, stateHz: 10, allow: netAllow }); } catch (e) { hands = null; return; }
+  try { hands = InvisibleHands.create({ app: 'ballz-hallz', name: 'MEGAballz', params, outs, stateHz: 10, allow: netAllow }); } catch (e) { hands = null; return; }
   hands.on('allow', v => { netAllow = !!v; try { localStorage.setItem('chamber:net', v ? 'on' : 'off'); } catch (e) {} if (!v) clearNet(); });
   hands.on('state', p => { if (p.app === 'ballz-hallz') IH.ghosts.set(p.id, Object.assign(IH.ghosts.get(p.id) || {}, { s: p.state, name: String(p.name || '').slice(0, 24) })); });
   hands.on('peers', ps => { const ids = new Set(ps.map(p => p.id)); for (const k of IH.ghosts.keys()) if (!ids.has(k)) IH.ghosts.delete(k); });
@@ -119,7 +119,7 @@ try { bc = new BroadcastChannel('chamber'); } catch (e) {}
 if (bc) {
   bc.onmessage = ev => { const m = ev.data || {}; if (m.t === 'st' && typeof m.slug === 'string' && m.slug !== ME) TABS[m.slug] = { outs: m.outs || {}, name: String(m.name || m.slug).slice(0, 40), at: Date.now() }; if (m.t === 'set' && (m.to === ME || m.to === '*') && typeof m.v === 'number') setNet(m.p, m.v, true); };
   // the Chamber's sites read this: the deeper you are down here, the more they rot up there
-  setInterval(() => { if (!F) return; const o = {}; for (const q of ['depth', 'dwell', 'dive', 'flinch', 'count']) o[q] = Math.round(netOut(q) * 1000) / 1000; try { bc.postMessage({ t: 'st', slug: ME, name: 'Ballz Hallz', outs: o, p: Object.assign({}, NET), allow: netAllow }); } catch (e) {} }, 500);
+  setInterval(() => { if (!F) return; const o = {}; for (const q of ['depth', 'dwell', 'dive', 'flinch', 'count']) o[q] = Math.round(netOut(q) * 1000) / 1000; try { bc.postMessage({ t: 'st', slug: ME, name: 'MEGAballz', outs: o, p: Object.assign({}, NET), allow: netAllow }); } catch (e) {} }, 500);
 }
 function netOut(q) { const b = player(); return q === 'depth' ? floorIdx / (FLOORS.length - 1) : q === 'dwell' ? clamp((clock - IH.since) / 120, 0, 1) : q === 'dive' ? (b && b.state === 'roll' ? clamp(Math.hypot(b.vx, b.vy) / 700, 0, 1) : 0) : q === 'flinch' ? IH.flinch : clamp(runDrops / 100, 0, 1); }
 // the tin's own slow LFOs, the same shape as a member's: only while a member is open nearby, and only until someone takes over
@@ -165,7 +165,7 @@ function drawNet(k) {
     c.beginPath(); c.moveTo(-s * 0.62, -s * 0.2); c.lineTo(-s * 0.62, s * 0.2); c.lineWidth = s * 0.08; c.stroke(); c.restore();
   }
 }
-// other people playing Ballz Hallz in the same room, on the same floor: their balls, faint, in your tin
+// other people playing MEGAballz in the same room, on the same floor: their balls, faint, in your tin
 function drawGhosts(k, at) {
   if (!IH.ghosts.size || !F) return; const [hw, hh] = F.shape === 'round' ? [F.R, F.R] : [F.ww / 2, F.wh / 2], sp = sprite(k, 'steel'), r = BALL_R * k;
   for (const g of IH.ghosts.values()) {
