@@ -1,6 +1,6 @@
 // A third batch of floors.
 import * as THREE from 'three';
-import { BR, TAU, clamp, boardTex, pit, grain, steel, lights, fitCam, wallMesh, roll } from './kit.js';
+import { ASSET, BR, TAU, clamp, boardTex, pit, grain, steel, lights, fitCam, wallMesh, roll } from './kit.js';
 import { txt, tableOf, frame, HAND } from './floors2.js';
 
 const A = 640;
@@ -93,7 +93,7 @@ export function founder(E) {
   const board = new THREE.Group(); scene.add(board);
   const base = new THREE.Mesh(new THREE.CircleGeometry(Rr, 96), new THREE.MeshStandardMaterial({ color: 0x2a1014, roughness: 0.8 })); base.receiveShadow = true; board.add(base);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(Rr + 3.5, 4.5, 16, 120), new THREE.MeshStandardMaterial({ color: 0xb3202a, metalness: 0.6, roughness: 0.3 })); rim.position.z = 2.5; rim.castShadow = true; board.add(rim);
-  const T = new THREE.TextureLoader().load('../face_big.webp'); T.colorSpace = THREE.SRGBColorSpace; T.repeat.set(0.25, 1);
+  const T = new THREE.TextureLoader().load(ASSET + 'face_big.webp'); T.colorSpace = THREE.SRGBColorSpace; T.repeat.set(0.25, 1);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshStandardMaterial({ map: T, transparent: true, roughness: 0.85 })); face.position.set(0, 0.02 * S, 0.2); face.receiveShadow = true; board.add(face);
   const openOf = (h, t) => { const u = (t / h.p + h.ph) % 1; return u < h.open ? clamp(Math.min(u, h.open - u) / 0.05, 0, 1) : 0; }, black = new THREE.MeshBasicMaterial({ color: 0x000000 }), red = new THREE.MeshBasicMaterial({ color: 0xc8202c });
   const eyes = [{ ...P(0.38, 0.465), ph: 0 }, { ...P(0.616, 0.466), ph: 0.5 }].map(e => { Object.assign(e, { r: 8.8, p: 5.6, open: 0.4 });

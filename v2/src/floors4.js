@@ -1,6 +1,6 @@
 // The strange ones, for near the bottom.
 import * as THREE from 'three';
-import { BR, TAU, clamp, tex, pit, boardTex, steel, lights, fitCam, wallMesh, roll, ringSegs, polar } from './kit.js';
+import { ASSET, BR, TAU, clamp, tex, pit, boardTex, steel, lights, fitCam, wallMesh, roll, ringSegs, polar } from './kit.js';
 import { txt, tableOf } from './floors2.js';
 
 const A = 640, sm = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -40,7 +40,7 @@ export function personal(E) {
   const board = new THREE.Group(); scene.add(board);
   const base = new THREE.Mesh(new THREE.CircleGeometry(Rr, 96), new THREE.MeshStandardMaterial({ color: 0x2a2140, roughness: 0.6 })); base.receiveShadow = true; board.add(base);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(Rr + 3.5, 4.5, 16, 120), new THREE.MeshStandardMaterial({ color: 0xa78bfa, metalness: 0.4, roughness: 0.3 })); rim.position.z = 2.5; rim.castShadow = true; board.add(rim);
-  const FT = new THREE.TextureLoader().load('../face_big.webp'); FT.colorSpace = THREE.SRGBColorSpace; FT.repeat.set(0.25, 1);
+  const FT = new THREE.TextureLoader().load(ASSET + 'face_big.webp'); FT.colorSpace = THREE.SRGBColorSpace; FT.repeat.set(0.25, 1);
   const paint = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshBasicMaterial({ map: FT, transparent: true, opacity: 0, depthWrite: false })); paint.position.set(0, 0.02 * S, 0.3); board.add(paint);
   const walls = [...ringSegs(76, 0.5), ...ringSegs(52, 3.6), ...ringSegs(28, 1.6)], holes = [{ ...polar(64, 1.2), r: 7.5 }, { ...polar(88, -2.2), r: 7.5 }], ex = { x: 0, y: 0, r: 9 };
   board.add(wallMesh(walls, 7, 3, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, roughness: 0.2 })));

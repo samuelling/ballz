@@ -1,10 +1,11 @@
 // The floors. Each one is a function that takes the engine and returns { scene, camera, resize, update }.
 // They share the ball and the tilt and nothing else: every floor after the first seven changes what tilting means.
 import * as THREE from 'three';
-import { BR, TAU, clamp, lerp, rng, tex, boardTex, pit, grain, steel, lights, fitCam, wallMesh, hitCircle, keepIn, roll, ringSegs, polar, maze } from './kit.js';
+import { ASSET, BR, TAU, clamp, lerp, rng, tex, boardTex, pit, grain, steel, lights, fitCam, wallMesh, hitCircle, keepIn, roll, ringSegs, polar, maze } from './kit.js';
 import { abTest, scale, runway, sheet, shadow, bubble } from './floors2.js';
 import { creep, lag, hype, founder } from './floors3.js';
 import { engage, personal } from './floors4.js';
+import { TIN1 } from './tin1.js';
 
 const A = 640, GS = 720;   // how hard a full tilt pushes; how hard real gravity pulls when the board stands on edge
 const txt = (c, s, x, y, size, col, o = {}) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.font = `${o.w || 'bold'} ${size}px ${o.font || 'Georgia, serif'}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
@@ -29,7 +30,8 @@ function tin(def) {
     const cam = fitCam(hw + 13, hh + 13); lights(scene, Math.max(hw, hh), L.light); tableOf(scene, L.table);
     const board = new THREE.Group(); scene.add(board);
     const holes = def.holes || [], pegs = (def.pegs || []).map(p => ({ ...p })), coins = (def.coins || []).map(c => ({ ...c })), ex = def.exit;
-    const map = boardTex(hw, hh, c => { def.paint(c, hw, hh); for (const h of holes) pit(c, h.x, h.y, h.r); pit(c, ex.x, ex.y, ex.r, L.cup || '#e0b040'); });
+    const pits = c => { for (const h of holes) pit(c, h.x, h.y, h.r); pit(c, ex.x, ex.y, ex.r, L.cup || '#e0b040'); }, map = boardTex(hw, hh, c => { def.paint(c, hw, hh); pits(c); });
+    if (def.img) { const im = new Image(); im.onload = () => { const cn = map.image, c = cn.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, 0, 0, cn.width, cn.height); c.setTransform(cn.width / (2 * hw), 0, 0, cn.height / (2 * hh), cn.width / 2, cn.height / 2); pits(c); map.needsUpdate = true; }; im.src = def.img; }   // the artwork is a picture; the paint above is only there until it arrives
     const base = new THREE.Mesh(round ? new THREE.CircleGeometry(hw, 96) : new THREE.PlaneGeometry(2 * hw, 2 * hh), new THREE.MeshStandardMaterial({ map, roughness: L.fr ?? 0.5, metalness: L.fm ?? 0.2 })); base.receiveShadow = true; board.add(base);
     const wm = new THREE.MeshStandardMaterial({ color: L.wall, metalness: L.metal, roughness: L.rough }), rm = new THREE.MeshStandardMaterial({ color: L.rim, metalness: L.metal, roughness: L.rough });
     if (def.walls.length) board.add(wallMesh(def.walls, L.wallH, L.wallT, wm));
@@ -42,9 +44,9 @@ function tin(def) {
     }
     const cm = new THREE.MeshStandardMaterial({ color: 0xf2c230, metalness: 1, roughness: 0.25 });
     for (const c of coins) { const g = new THREE.CylinderGeometry(4.2, 4.2, 1.2, 28); g.rotateX(Math.PI / 2); c.m = new THREE.Mesh(g, cm); c.m.position.set(c.x, -c.y, 5.5); c.m.castShadow = true; board.add(c.m); }
-    const ball = steel(); board.add(ball);
-    const b = { x: def.start.x, y: def.start.y, vx: 0, vy: 0 }, W = { segs: def.walls, t: L.wallT, pegs, R: round ? hw : 0, hw, hh, damp: def.damp, onPeg(p) { if (p.bell != null) { E.bell(p.bell); E.toy(); p.fl = 1; } } };
-    const sink = Sink(ball, (x, y, u) => ball.position.set(x, -y, BR - 9 * u)); let over = false, t = 0;
+    const br = def.ballR || BR, ball = steel(br); board.add(ball);
+    const b = { x: def.start.x, y: def.start.y, vx: 0, vy: 0 }, W = { segs: def.walls, t: L.wallT, pegs, R: round ? hw : 0, hw, hh, r: br, damp: def.damp, onPeg(p) { if (p.bell != null) { E.bell(p.bell); E.toy(); p.fl = 1; } } };
+    const sink = Sink(ball, (x, y, u) => ball.position.set(x, -y, br - 9 * u)); let over = false, t = 0;
     if (def.label) E.label(def.label);
     return { scene, camera: cam, resize: cam.fit, b, get bx() { return b.x / hw; },
       update(dt) {
@@ -53,8 +55,8 @@ function tin(def) {
         for (const c of coins) if (!c.got) { c.m.rotation.y = t * 3 + c.x; if (!over && Math.hypot(c.x - b.x, c.y - b.y) < 10) { c.got = 1; board.remove(c.m); E.coin(); } }
         if (over) return; if (sink.on) return sink.step(dt);
         const imp = def.side ? roll(b, E.grav.x * GS, E.grav.y * GS, dt, W) : roll(b, E.tilt.x * A, E.tilt.y * A, dt, W);
-        if (imp > 30) E.tick(imp); E.roll(Math.hypot(b.vx, b.vy)); ball.position.set(b.x, -b.y, BR);
-        for (const h of holes) if (Math.hypot(h.x - b.x, h.y - b.y) < h.r - 1) { E.fell(); return sink.go(h, b.x, b.y, () => { b.x = def.start.x; b.y = def.start.y; b.vx = b.vy = 0; ball.position.set(b.x, -b.y, BR); }); }
+        if (imp > 30) E.tick(imp); E.roll(Math.hypot(b.vx, b.vy)); ball.position.set(b.x, -b.y, br);
+        for (const h of holes) if (Math.hypot(h.x - b.x, h.y - b.y) < h.r - 1) { E.fell(); return sink.go(h, b.x, b.y, () => { b.x = def.start.x; b.y = def.start.y; b.vx = b.vy = 0; ball.position.set(b.x, -b.y, br); }); }
         if (Math.hypot(ex.x - b.x, ex.y - b.y) < ex.r - 1) sink.go(ex, b.x, b.y, () => { over = true; ball.visible = false; E.done(); });
       } };
   };
@@ -63,8 +65,9 @@ function tin(def) {
 // ---------- the seven tins, and the last one ----------
 const R3 = [76, 52, 28], UP = -Math.PI / 2, DOWN = Math.PI / 2;
 const rings3 = (g1, g2, g3) => [...ringSegs(76, g1), ...ringSegs(52, g2), ...ringSegs(28, g3)];
-const t0 = tin({ R: 100, walls: rings3(UP, DOWN, 0), start: { x: 0, y: 88 }, exit: { x: 0, y: 0, r: 9 },
-  paint(c) { litho(c, 100, 100, '#efe2c0', '#e9d6a8', 'rays', 1); ringLines(c, [88, 64, 40], 'rgba(47,111,115,.55)'); c.beginPath(); c.arc(0, 0, 21, 0, TAU); c.fillStyle = '#c8452f'; c.fill(); } });
+// the first tin is the first tin of the original game: its artwork as a picture, its walls measured off it
+const t0 = tin({ R: 100, walls: TIN1.walls, start: TIN1.start, exit: TIN1.exit, ballR: 4.7, img: ASSET + 'v2/assets/tin1.webp', look: { wall: 0xd9d4ca, rim: 0xc6cacf, metal: 0.8, rough: 0.28, wallT: 2.35, wallH: 5, cup: '#8f1c24' },
+  paint(c) { litho(c, 100, 100, '#efe3c4', '#e9d6a8', 'rays', 1); } });
 const m1 = maze(5, 7, 32, 11);
 const t1 = tin({ w: m1.w, h: m1.h, walls: m1.segs, start: m1.start, exit: { ...m1.exit, r: 9 }, pegs: m1.dead.slice(0, 1).map(d => ({ ...d, r: 5.5, bell: 0 })), look: { wall: 0xd8d2c4, rim: 0x2f6f73, metal: 0.6 },
   paint(c, hw, hh) { litho(c, hw, hh, '#cfe0c0', '#c3d6b2', 'check', 2); } });
@@ -88,9 +91,8 @@ const A1 = UP - 0.9, wheel = [...ringSegs(76, A1, 36), ...ringSegs(52, A1 + Math
 [[100, 70, A1], [76, 46, A1 + Math.PI], [52, 22, A1]].forEach(([r0, r1, a]) => wheel.push([r0 * Math.cos(a), r0 * Math.sin(a), r1 * Math.cos(a), r1 * Math.sin(a)]));
 const tWheel = tin({ R: 100, side: true, walls: wheel, start: { x: 0, y: 88 }, exit: { ...polar(19, A1 + 2.2), r: 7.5 }, damp: 0.5, label: 'stand it up. turn it.', look: { table: '#17130f', wall: 0x8d8272, rim: 0x6f6658, metal: 0.05, rough: 0.95, wallH: 12, wallT: 4, fr: 0.95, fm: 0, cup: '#c8642b', light: { key: 3, amb: 0.45, col: 0xffd9a8 } },
   paint(c) { c.fillStyle = '#6b6154'; c.fillRect(-100, -100, 200, 200); for (let r = 4; r < 100; r += 3.2) { c.strokeStyle = `rgba(${r * 7 % 2 ? 0 : 255},${r * 7 % 2 ? 0 : 240},${r * 7 % 2 ? 0 : 220},.07)`; c.lineWidth = 1 + (r * 13 % 3) * 0.5; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); } grain(c, 100, 100, 8, 2600, 0.09); } });
-const tApp = tin({ R: 100, walls: rings3(UP, DOWN, 0), start: { x: 0, y: 88 }, exit: { x: 0, y: 0, r: 9 }, look: { table: '#1b1030', wall: 0xffffff, rim: 0xa78bfa, metal: 0.3, rough: 0.3, cup: '#fde047' },
-  paint(c) { const g = c.createLinearGradient(-100, -100, 100, 100); g.addColorStop(0, '#7c3aed'); g.addColorStop(0.6, '#c026d3'); g.addColorStop(1, '#f43f5e'); c.fillStyle = g; c.fillRect(-100, -100, 200, 200); ringLines(c, [88, 64, 40], 'rgba(255,255,255,.35)');
-    const o = { font: 'Arial, sans-serif' }; txt(c, 'Ballz™', 0, -88, 11, '#fff', o); txt(c, 'personalized for you', 0, 88, 6.5, 'rgba(255,255,255,.85)', { ...o, w: 'normal' }); txt(c, 'AI-powered rolling', -64, 0, 5.5, 'rgba(255,255,255,.8)', { ...o, rot: -Math.PI / 2, w: 'normal' }); txt(c, 'join the waitlist', 64, 0, 5.5, 'rgba(255,255,255,.8)', { ...o, rot: Math.PI / 2, w: 'normal' }); } });
+const tApp = tin({ R: 100, walls: TIN1.walls, start: TIN1.start, exit: TIN1.exit, ballR: 4.7, look: { wallT: 2.35, wallH: 5, table: '#1b1030', wall: 0xffffff, rim: 0xa78bfa, metal: 0.3, rough: 0.3, cup: '#fde047' },
+  paint(c) { const g = c.createLinearGradient(-100, -100, 100, 100); g.addColorStop(0, '#7c3aed'); g.addColorStop(0.6, '#c026d3'); g.addColorStop(1, '#f43f5e'); c.fillStyle = g; c.fillRect(-100, -100, 200, 200); const o = { font: 'Arial, sans-serif' }; txt(c, 'Ballz™', 0, -90, 9, '#fff', o); txt(c, 'personalized for you', 0, 91, 6, 'rgba(255,255,255,.85)', { ...o, w: 'normal' }); txt(c, 'AI-powered rolling', -64, 0, 5.5, 'rgba(255,255,255,.8)', { ...o, rot: -Math.PI / 2, w: 'normal' }); txt(c, 'join the waitlist', 64, 0, 5.5, 'rgba(255,255,255,.8)', { ...o, rot: Math.PI / 2, w: 'normal' }); } });
 
 // ---------- liquidity: the ball is mercury. it splits on the rods and has to be pooled again in the dish. ----------
 function mercury(E) {

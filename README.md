@@ -4,7 +4,14 @@ Pocket ball-bearing puzzles for the iPhone. Tilt the phone to roll a steel ball 
 
 **Play:** https://linglab.org/ballz/ (or https://samuelling.github.io/ballz/)
 
-## How it plays
+There are two versions in this repository, merged at the front door:
+
+- **The game at the address above** is the rebuild: the three.js engine and floors in `v2/`, behind the original's flashy title screen, and with the original's first tin (No. 1, Bullseye) as its first floor. The same tin comes back near the bottom as the finished app. See "The rebuild" below.
+- **The original** is kept whole at https://linglab.org/ballz/v1/. "How it plays", "Invisible Hands" and "Code" below describe it.
+
+`/ballz/v2/` now just forwards to the front door.
+
+## How it plays (the original, `v1/`)
 
 - Hold the phone flat and tilt. Drop through the brass-ringed hole to reach the floor below; black holes send you back to where you landed.
 - Seat the ball in the cup to solve the tin. Then the cup gives way.
@@ -16,12 +23,12 @@ Pocket ball-bearing puzzles for the iPhone. Tilt the phone to roll a steel ball 
 - From the 21st floor the face behind the glass is a sculpt: a Blender head of the author from [Scultera](https://github.com/samuelling/scultera), its colour stripped and repainted as a clown. It turns to watch the ball, and now and then it comes right up to the glass. The picture itself starts to go: echoes, tearing, walls that lean in and out.
 - A small sad gecko (also from Scultera) turns up on the boards from about the 12th floor. It is the only toy left down there.
 - Progress is saved per floor. **Reset** restarts the current tin; **Puzzles** jumps to any tin you have reached; **Level** treats the way you are holding the phone as flat.
-- **Debug:** open `linglab.org/ballz/#debug`, or tap the menu's title five times. Puzzles then lists every floor to jump to, and a Skip button drops you one floor. It stays on until you tap "turn off" in the menu.
+- **Debug:** open `linglab.org/ballz/v1/#debug`, or tap the menu's title five times. Puzzles then lists every floor to jump to, and a Skip button drops you one floor. It stays on until you tap "turn off" in the menu.
 - Without motion sensors (a desktop, or inside an embedded frame) drag the board or use the arrow keys.
 
 ## The rebuild (`v2/`)
 
-A second version, started from nothing, lives in `v2/` and plays at https://linglab.org/ballz/v2/. The first version above is unchanged.
+A second version, started from nothing, lives in `v2/`. It is now what plays at https://linglab.org/ballz/, through the root `index.html`, which is its page shell plus the original's title screen. The original is unchanged and plays at `/ballz/v1/`.
 
 It tells the same story with the rules instead of the scenery. It opens as a plain tin toy on a table: no score, no clock, no words. Four floors in, one line appears: "people would pay for this." Then a timer turns up, then coins, then a small grey **Solve** button marked beta, and from there an app grows over the toy a piece at a time until the board is a small window in a dashboard. Pressing Solve finishes a floor without playing it, and brings the rest of the app on sooner. The face in the glass is yours, and it gets more painted the further you go.
 
@@ -51,13 +58,13 @@ From the middle of this stretch the app also sticks things onto whatever floor y
 
 Then the app itself, which is the first tin again in a purple gradient; then The Founder, whose face is the board and is also yours, with eyes that open into holes, a nose that honks and a mouth that is the way down; and the oubliette, where you are a ball among balls and every counter has stopped. There is a bell at the bottom of the oubliette. It is not on the roadmap. Ringing it, for no reason, takes the app away a piece at a time, and after that the floors go round for ever with nothing on top of them. Most floors have a bell somewhere.
 
-It is three.js (vendored in `v2/vendor/`, MIT) with no build step: `v2/src/main.js` is the engine and the app that grows, `v2/src/floors.js` and `floors2.js` to `floors4.js` are the floors, each one a function that returns its own scene, and `v2/src/kit.js` is the ball, the physics and the maze makers they share. The small dot in the corner opens sound, levelling and start over; add `#debug` to the address, or tap the dot five times, for a list of floors to jump to.
+It is three.js (vendored in `v2/vendor/`, MIT) with no build step: `v2/src/main.js` is the engine and the app that grows, `v2/src/floors.js` and `floors2.js` to `floors4.js` are the floors, each one a function that returns its own scene, and `v2/src/kit.js` is the ball, the physics and the maze makers they share. `v2/src/tin1.js` and `v2/assets/tin1.webp` are the original's first tin, its walls and its printed lid, carried over at the original's proportions. The small dot in the corner opens sound, levelling and start over; add `#debug` to the address, or tap the dot five times, for a list of floors to jump to.
 
-## Invisible Hands, and the Chamber
+## Invisible Hands, and the Chamber (the original, `v1/`)
 
 Ballz Hallz is the Meridian Chamber of Commerce (https://linglab.org/chamber/) made into a ball game, so it speaks the Chamber's network, through [Invisible Hands](https://linglab.org/invisiblehands/).
 
-- **A room.** Open **Puzzles** and use the Invisible Hands panel to start or join a room, or open the game with `?room=<code>`. A room you were already in on a Chamber member's site, in the same tab, follows you in. The mark by the clock shows when you are linked; untick "Let others move my controls" to stop it at once.
+- **A room.** Open **Puzzles** and use the Invisible Hands panel to start or join a room, or open the game with `?room=<code>` (the front door passes a room link on to `v1/`). A room you were already in on a Chamber member's site, in the same tab, follows you in. The mark by the clock shows when you are linked; untick "Let others move my controls" to stop it at once.
 - **What others can move.** The ten controls every Chamber member has, doing tin things: `source` (which member bleeds in), `bleed` (his speech, his sheets and then photographs turn into theirs), `motif` (the ball becomes their logo), `rot` (his words turn), `palette` (the tin takes their colours), `depth` (the lights go), `pulse` (a flash of them), `visitor` (their trapped character whispers to you), `weird` (the picture comes apart), `glitch` (it tears). Then six of its own: `pushX` and `pushY` (a white glove shoves the tin from the side, on top of your own tilt), `summon` (him, at the glass), `speak`, `honk` and `sheet` (drops one of his white sheets, or one of their photographs, by the ball).
 - **What it reports.** The Chamber's five readings (`depth`, how far down you are; `dwell`; `dive`, the ball's speed; `flinch`, knocks; `count`, learnings), plus `fall`, `tiltX` and `tiltY` (your phone as a tilt controller for anything else in the room), and `x`, `y`. Other people playing in the same room, on the same floor, roll through your tin as faint balls.
 - **Alone.** With a Chamber member open in another tab of the same browser, the two find each other the way members do: the tin slowly bleeds that member in, and the member rots in proportion to how deep you are down here.
@@ -68,9 +75,9 @@ Only numbers from 0 to 1 travel; the words and pictures come from the Chamber's 
 
 The game leans on James Carse's *Finite and Infinite Games*. Every tin is a finite game: it can be won, and winning ends it (the cup stamps SOLVED! and gives way). The founder only makes things that can be won, finished and delivered, and his AI is glad to help. The descent is what happens when everything has to have a point. The way out of the oubliette is to remember that the toy was for playing with.
 
-## Code
+## Code (the original)
 
-`index.html` is the whole game apart from `invisible-hands.js` and five `.webp` sprite sheets of the sculpts, which it loads from beside itself (it falls back to drawn art if they are missing). There are no other dependencies beyond Google Fonts. It is assembled from the parts in `src/` by `./build.sh`: edit `src/`, run the script, commit both.
+`v1/index.html` is the whole game apart from `invisible-hands.js` and five `.webp` sprite sheets of the sculpts, which it loads from the repository root (it falls back to drawn art if they are missing). There are no other dependencies beyond Google Fonts. It is assembled from the parts in `src/` by `./build.sh`: edit `src/`, run the script, commit both.
 
 | File | What's in it |
 |---|---|

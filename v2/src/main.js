@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { FLOORS } from './floors.js';
+import { ASSET } from './kit.js';
 
 const $ = s => document.querySelector(s), clamp = (v, a, b) => v < a ? a : v > b ? b : v, wait = ms => new Promise(r => setTimeout(r, ms)), pick = a => a[(Math.random() * a.length) | 0];
 const cv = $('#gl'), card = $('#card');
@@ -13,7 +14,7 @@ const env = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).t
 // from the moment the app arrives, every floor is drawn to a texture first and then put on the screen through this:
 // it breathes, splits its colours, tears, echoes the frame before, folds into a kaleidoscope, and now and then his face presses through from behind.
 const rtScene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), mkRT = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); let rtA = mkRT(), rtB = mkRT();
-const faceTex = new THREE.TextureLoader().load('../face_big.webp'); faceTex.colorSpace = THREE.SRGBColorSpace;
+const faceTex = new THREE.TextureLoader().load(ASSET + 'face_big.webp'); faceTex.colorSpace = THREE.SRGBColorSpace;
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qScene = new THREE.Scene(), qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'; quad.frustumCulled = false; qScene.add(quad);
 const uni = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
 const warp = new THREE.ShaderMaterial({ depthTest: false, toneMapped: false, vertexShader: VS, uniforms: uni({ tScene: null, tPrev: null, tFace: faceTex, uT: 0, uW: 0, uFb: 0, uFace: 0, uGl: 0, uK: 0, uFrame: 0, uAsp: 1 }), fragmentShader: `
@@ -128,7 +129,7 @@ function hud() {
 function you(dt) {
   const s = stage(), el = $('#you'), L = clamp((s - 2) / 9 + S.solves * 0.05, 0, 1); if (s < 2 || !cur) { el.style.opacity = 0; return; }
   const col = clamp(Math.round(((cur.bx || 0) * 0.5 + 0.5) * 6), 0, 6), half = L < 0.45;
-  el.style.backgroundImage = `url(../heads_${half ? 'half' : 'turn'}.webp)`; el.style.backgroundSize = half ? '700% 100%' : '700% 600%'; el.style.backgroundPosition = `${col / 6 * 100}% ${half ? 0 : 20}%`; el.style.opacity = 0.04 + 0.13 * L;
+  el.style.backgroundImage = `url(${ASSET}heads_${half ? 'half' : 'turn'}.webp)`; el.style.backgroundSize = half ? '700% 100%' : '700% 600%'; el.style.backgroundPosition = `${col / 6 * 100}% ${half ? 0 : 20}%`; el.style.opacity = 0.04 + 0.13 * L;
   const av = $('#hAv'); av.style.backgroundImage = el.style.backgroundImage; av.style.backgroundSize = half ? '700% 100%' : '700% 600%'; av.style.backgroundPosition = half ? '50% 0' : '50% 20%';
 }
 function toast(text, kind) {
@@ -190,8 +191,8 @@ const fxLabel = () => { FXOFF.on = !S.calm; $('#mFx').textContent = 'Picture eff
 $('#mLevel').onclick = () => { level(); $('#menu').classList.remove('on'); };
 $('#mOver').onclick = () => { Object.assign(S, { i: 0, solves: 0, coins: 0, play: 0, falls: 0, streak: 0, free: false }); peel = null; load(0); $('#menu').classList.remove('on'); };
 FLOORS.forEach((f, i) => { const b = document.createElement('button'); b.textContent = `${i + 1} ${f.name}`; b.onclick = () => { S.free = false; load(i); $('#menu').classList.remove('on'); }; $('#jump').append(b); });
-$('#start').onclick = async () => {
-  $('#start').remove(); audioInit(); if (AC.state === 'suspended') AC.resume();
+$('#startBtn').onclick = async () => {
+  const ti = $('#title'); ti.style.opacity = 0; ti.style.pointerEvents = 'none'; setTimeout(() => ti.remove(), 520); audioInit(); if (AC.state === 'suspended') AC.resume(); snd.bell(0); setTimeout(() => snd.bell(4), 130); setTimeout(() => snd.honk(), 60);
   try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { if (await DeviceOrientationEvent.requestPermission() === 'granted') addEventListener('deviceorientation', onOri); } else addEventListener('deviceorientation', onOri); } catch (e) {}
   try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   setTimeout(level, 350); started = true; t0 = performance.now();
