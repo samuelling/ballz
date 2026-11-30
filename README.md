@@ -19,6 +19,27 @@ Pocket ball-bearing puzzles for the iPhone. Tilt the phone to roll a steel ball 
 - **Debug:** open `linglab.org/ballz/#debug`, or tap the menu's title five times. Puzzles then lists every floor to jump to, and a Skip button drops you one floor. It stays on until you tap "turn off" in the menu.
 - Without motion sensors (a desktop, or inside an embedded frame) drag the board or use the arrow keys.
 
+## The rebuild (`v2/`)
+
+A second version, started from nothing, lives in `v2/` and plays at https://linglab.org/ballz/v2/. The first version above is unchanged.
+
+It tells the same story with the rules instead of the scenery. It opens as a plain tin toy on a table: no score, no clock, no words. Four floors in, one line appears: "people would pay for this." Then a timer turns up, then coins, then a small grey **Solve** button marked beta, and from there an app grows over the toy a piece at a time until the board is a small window in a dashboard. Pressing Solve finishes a floor without playing it, and brings the rest of the app on sooner. The face in the glass is yours, and it gets more painted the further you go.
+
+Once the app has arrived, each floor changes what tilting means:
+
+| Floor | What tilting does |
+|---|---|
+| The Pivot | The board only works standing on edge. Real gravity pulls the ball; you turn the whole wheel to lift it on the spokes. |
+| Liquidity | The ball is mercury. It splits on the rods and has to be pooled again in the dish. |
+| The Roadmap | A to-do list. The ball is a pen, and what it has drawn is a wall for a few seconds. |
+| Stealth Mode | No picture. A ping that quickens near the way down, and a flash of light whenever you knock into something. |
+| The User Journey | You are the ball: lean to turn, tip away to roll. |
+| The Platform | A cube. Roll over an edge and down becomes a different direction. |
+
+Then the app itself, which is the first tin again in a purple gradient, and the oubliette, where you are a ball among balls and every counter has stopped. There is a bell at the bottom of the oubliette. It is not on the roadmap. Ringing it, for no reason, takes the app away a piece at a time, and after that the floors go round for ever with nothing on top of them. Most floors have a bell somewhere.
+
+It is three.js (vendored in `v2/vendor/`, MIT) with no build step: `v2/src/main.js` is the engine and the app that grows, `v2/src/floors.js` is the floors, each one a function that returns its own scene, and `v2/src/kit.js` is the ball, the physics and the maze makers they share. The small dot in the corner opens sound, levelling and start over; add `#debug` to the address, or tap the dot five times, for a list of floors to jump to.
+
 ## Invisible Hands, and the Chamber
 
 Ballz Hallz is the Meridian Chamber of Commerce (https://linglab.org/chamber/) made into a ball game, so it speaks the Chamber's network, through [Invisible Hands](https://linglab.org/invisiblehands/).
