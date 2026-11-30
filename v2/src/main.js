@@ -61,10 +61,13 @@ const stage = () => S.free ? 0 : peel != null ? peel : Math.min(12, FLOORS[idx].
 const YOU = ['Great idea! You’re absolutely right!', 'This could be a platform.', 'What if it had AI?', 'Nobody else is doing balls. (Everybody is doing balls.)', 'It’s personalized. For everyone.', 'We’re not a game. We’re a rolling company.', 'Fun doesn’t scale.', 'Add a waitlist.', 'Ship it. Then ship it again.', 'Play is a pre-revenue activity.', 'Who is this for? Everyone. So: you.'];
 const SOLVED = ['Shipped. You didn’t even have to play.', 'Solved it for you. You’re welcome, me.', '10× faster than fun.', 'Why roll when you can scale?'];
 const TOY = ['That bell isn’t on the roadmap.', 'Why are you playing with that? It has no KPI.', 'Bells don’t convert.'];
-const LINES = { 3: 'people would pay for this.', 5: 'what if it played itself?', 6: 'huh. this could be a platform.', 12: 'you did it. it’s the same app as everyone’s.' };
+// the longer you stay on a floor, the more of the app gets stuck onto it
+const STK = ['✨ New', 'Rate this floor ★★★★★', 'Invite 3 friends', '🔥 Trending', 'Sponsored', 'Try Pro free', 'Share your run', 'Tap to learn more', 'Enable notifications'];
+let stkT = 0; const stkMax = () => clamp(stage() - 5, 0, 5);
+function stickers(dt) { stkT += dt; if (stkT < 8 || busy) return; stkT = 0; if (card.querySelectorAll('.stk').length >= stkMax()) return; const el = document.createElement('button'); el.className = 'stk'; el.textContent = pick(STK) + '  ×'; el.style.left = (5 + Math.random() * 50) + '%'; el.style.top = (8 + Math.random() * 74) + '%'; el.style.transform = `rotate(${((Math.random() - 0.5) * 8).toFixed(1)}deg)`; el.onclick = () => el.remove(); card.append(el); }
 function hud() {
   const s = stage(), b = document.body; b.classList.toggle('p1', s >= 5); b.classList.toggle('p2', s >= 7); b.classList.toggle('p3', s >= 10);
-  document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', s >= +e.dataset.s && !e.dataset.off));
+  document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', s >= +e.dataset.s && !e.dataset.off)); card.querySelectorAll('.stk').forEach((e, i) => { if (i >= stkMax()) e.remove(); });
   $('#hName').textContent = FLOORS[idx].name + (s >= 7 ? '™' : ''); $('#hLvl').textContent = FLOORS[idx].end && idx === FLOORS.length - 1 ? 'LEVEL ∞ OF ∞' : `LEVEL ${idx + 1} OF ∞`; $('#hBar i').style.width = Math.min(96, 8 + idx * 6) + '%';
   $('#hCoin').textContent = s >= 5 ? `$${(S.coins * 1.2).toFixed(1)}K ARR` : `● ${S.coins}`; $('#hStreak').textContent = `🔥 ${S.streak}`; $('#hRank').textContent = `#${(48201 - S.coins * 137 - idx * 911).toLocaleString('en-US')}`; $('#kMrr').innerHTML = `$${(S.coins * 100).toLocaleString('en-US')} <em>▲ ${S.solves * 40 + 12}%</em>`;
 }
@@ -100,13 +103,13 @@ const E = { THREE, env, tilt, grav, get motion() { return motion; }, get spin() 
 function dispose(sc) { sc.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { if (m.map) m.map.dispose(); m.dispose(); } }); }
 function size() { const w = card.clientWidth, h = card.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.setSize(w, h, false); if (cur) { cur.resize(w, h); R.render(cur.scene, cur.camera); } }   // resizing clears the canvas, so draw again at once
 function load(i) {
-  if (cur) dispose(cur.scene); cv.style.filter = ''; $('#badge').textContent = ''; $('#label').classList.remove('on'); snd.hum(0); snd.roll(0);
+  if (cur) dispose(cur.scene); card.querySelectorAll('.stk').forEach(e => e.remove()); stkT = 0; cv.style.filter = ''; $('#badge').textContent = ''; $('#label').classList.remove('on'); snd.hum(0); snd.roll(0);
   idx = S.i = clamp(i, 0, FLOORS.length - 1); if (idx !== FLOORS.length - 1) peel = null; save(); document.querySelectorAll('[data-off]').forEach(e => delete e.dataset.off);
   cur = FLOORS[idx].make(E); t0 = performance.now(); hud(); size();
 }
 async function next() {
   if (busy) return; busy = true; snd.drop(); S.streak++; const from = idx; let n = from + 1; if (n >= FLOORS.length || (S.free && FLOORS[n].end)) n = 0;
-  await fadeTo(1, 520, '#000'); snd.roll(0); snd.hum(0); const line = !S.free && LINES[from]; load(n); if (line) await say(line, 2300); await fadeTo(0, 520); busy = false;
+  await fadeTo(1, 520, '#000'); snd.roll(0); snd.hum(0); const line = !S.free && FLOORS[from].after; load(n); if (line) await say(line, 2300); await fadeTo(0, 520); busy = false;
 }
 async function solve() {
   if (busy || !cur) return; S.solves++; S.coins += 10; $('#shim').classList.add('on'); await wait(1100); $('#shim').classList.remove('on'); toast(pick(SOLVED)); next();
@@ -118,7 +121,7 @@ function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (!cur) return;
   input(dt); if (started) cur.update(dt); R.render(cur.scene, cur.camera); you(dt);
   const s = stage(); if (s >= 1) { const e = (now - t0) / 1000; $('#hTimer').textContent = `${(e / 60) | 0}:${(e % 60).toFixed(1).padStart(4, '0')}`; }
-  tt += dt; if (s >= 5 && started && !busy && tt > 11 && idx !== FLOORS.length - 1) { tt = 0; toast(pick(YOU)); }
+  if (started) stickers(dt); tt += dt; if (s >= 5 && started && !busy && tt > 11 && idx !== FLOORS.length - 1) { tt = 0; toast(pick(YOU)); }
 }
 
 // ---------- buttons ----------

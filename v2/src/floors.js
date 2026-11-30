@@ -2,6 +2,7 @@
 // They share the ball and the tilt and nothing else: every floor after the first seven changes what tilting means.
 import * as THREE from 'three';
 import { BR, TAU, clamp, lerp, rng, tex, boardTex, pit, grain, steel, lights, fitCam, wallMesh, hitCircle, keepIn, roll, ringSegs, polar, maze } from './kit.js';
+import { abTest, scale, runway, sheet, shadow, bubble } from './floors2.js';
 
 const A = 640, GS = 720;   // how hard a full tilt pushes; how hard real gravity pulls when the board stands on edge
 const txt = (c, s, x, y, size, col, o = {}) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.font = `${o.w || 'bold'} ${size}px ${o.font || 'Georgia, serif'}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
@@ -291,9 +292,10 @@ function oubliette(E) {
 
 // name: what the app calls it once the app has a name for things. s: how much product has grown over the toy by this floor.
 export const FLOORS = [
-  { name: 'Bullseye', s: 0, make: t0 }, { name: 'Maze', s: 0, make: t1 }, { name: 'Rings', s: 0, make: t2 }, { name: 'Pins', s: 0, make: t3 },
-  { name: 'Maze II', s: 1, make: t4 }, { name: 'Insert Coin', s: 2, make: t5 }, { name: 'Now With AI', s: 3, make: t6 },
-  { name: 'The Pivot', s: 4, make: tWheel }, { name: 'Liquidity', s: 5, make: mercury }, { name: 'The Roadmap', s: 6, make: ink },
-  { name: 'Stealth Mode', s: 7, make: dark }, { name: 'The User Journey', s: 8, make: firstPerson }, { name: 'The Platform', s: 9, make: cube },
+  { name: 'Bullseye', s: 0, make: t0 }, { name: 'Maze', s: 0, make: t1 }, { name: 'Rings', s: 0, make: t2 }, { name: 'Pins', s: 0, make: t3, after: 'people would pay for this.' },
+  { name: 'Maze II', s: 1, make: t4 }, { name: 'Insert Coin', s: 2, make: t5, after: 'what if it played itself?' }, { name: 'Now With AI', s: 3, make: t6, after: 'huh. this could be a platform.' },
+  { name: 'The Pivot', s: 4, make: tWheel }, { name: 'Liquidity', s: 5, make: mercury }, { name: 'The A/B Test', s: 5, make: abTest }, { name: 'The Roadmap', s: 6, make: ink }, { name: 'Scale', s: 6, make: scale },
+  { name: 'Stealth Mode', s: 7, make: dark }, { name: 'The Runway', s: 7, make: runway }, { name: 'The Spreadsheet', s: 8, make: sheet }, { name: 'The User Journey', s: 8, make: firstPerson },
+  { name: 'Vaporware', s: 9, make: shadow }, { name: 'The Bubble', s: 9, make: bubble }, { name: 'The Platform', s: 10, make: cube, after: 'you did it. it’s the same app as everyone’s.' },
   { name: 'Ballz', s: 11, make: tApp, end: true }, { name: 'Oubliette', s: 12, make: oubliette, end: true }
 ];
