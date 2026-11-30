@@ -11,6 +11,10 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('steelie.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('steelie.' + k, JSON.stringify(v)); } catch (e) {} }
 };
+// Arrived through a portal from the new tin (../?portal=<how far down, 0..1>): one floor down here, then back up.
+// Nothing about the visit is saved, so the old tin's own progress is left as it was.
+const PORTAL = (() => { try { const v = new URLSearchParams(location.search).get('portal'); return v == null || v === '' || isNaN(+v) ? null : Math.max(0, Math.min(1, +v)); } catch (e) { return null; } })();
+if (PORTAL != null) store.set = () => {};
 let best = store.get('tinBest', {});
 let maxTin = store.get('maxTin', 0);
 let sens = store.get('sens', 1);

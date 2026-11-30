@@ -11,6 +11,12 @@ There are two versions in this repository, merged at the front door:
 
 `/ballz/v2/` now just forwards to the front door.
 
+What the front door takes from the original, besides the title and the first tin:
+
+- **Its sounds.** The steel roll (a crackle of tiny impacts through the tin's resonances, wobbling at the ball's turn rate), the wall clack, the rattle down a hole and the room that gets longer on the way down are the original's, carried into `v2/src/main.js`. A few floors change what the ball rolls on: iron in the dark, paper on the spreadsheet, plastic in the finished app, stone in the oubliette.
+- **A portal.** On the tin floors a small sunburst hole sometimes opens for a quarter of a minute. Roll into it and you fall through to the original, about as far down as you were; finish one floor there and you climb back out a floor further on. Nothing about the visit is saved in the original. Open the game as `linglab.org/ballz/#portal` to make one open on every tin floor.
+- **Invisible Hands.** The dot in the corner opens the menu, which has the room panel. Someone in your room can push the tin, turn the picture (weird, glitch), put the lights out (depth), turn the colours (palette), flash it (pulse), summon him, make him speak, honk, ring a bell, or open a portal under you; the game publishes depth, dwell, dive, flinch, count, fall, tilt and where the ball is. A room follows you through a portal and back. The Chamber members bleeding in (source, bleed, motif, rot, visitor) is still only in the original.
+
 ## How it plays (the original, `v1/`)
 
 - Hold the phone flat and tilt. Drop through the brass-ringed hole to reach the floor below; black holes send you back to where you landed.
@@ -64,7 +70,7 @@ It is three.js (vendored in `v2/vendor/`, MIT) with no build step: `v2/src/main.
 
 Ballz Hallz is the Meridian Chamber of Commerce (https://linglab.org/chamber/) made into a ball game, so it speaks the Chamber's network, through [Invisible Hands](https://linglab.org/invisiblehands/).
 
-- **A room.** Open **Puzzles** and use the Invisible Hands panel to start or join a room, or open the game with `?room=<code>` (the front door passes a room link on to `v1/`). A room you were already in on a Chamber member's site, in the same tab, follows you in. The mark by the clock shows when you are linked; untick "Let others move my controls" to stop it at once.
+- **A room.** Open **Puzzles** and use the Invisible Hands panel to start or join a room, or open the game with `?room=<code>` (the front door joins the room itself; add `v1/` to the address for the original). A room you were already in on a Chamber member's site, in the same tab, follows you in. The mark by the clock shows when you are linked; untick "Let others move my controls" to stop it at once.
 - **What others can move.** The ten controls every Chamber member has, doing tin things: `source` (which member bleeds in), `bleed` (his speech, his sheets and then photographs turn into theirs), `motif` (the ball becomes their logo), `rot` (his words turn), `palette` (the tin takes their colours), `depth` (the lights go), `pulse` (a flash of them), `visitor` (their trapped character whispers to you), `weird` (the picture comes apart), `glitch` (it tears). Then six of its own: `pushX` and `pushY` (a white glove shoves the tin from the side, on top of your own tilt), `summon` (him, at the glass), `speak`, `honk` and `sheet` (drops one of his white sheets, or one of their photographs, by the ball).
 - **What it reports.** The Chamber's five readings (`depth`, how far down you are; `dwell`; `dive`, the ball's speed; `flinch`, knocks; `count`, learnings), plus `fall`, `tiltX` and `tiltY` (your phone as a tilt controller for anything else in the room), and `x`, `y`. Other people playing in the same room, on the same floor, roll through your tin as faint balls.
 - **Alone.** With a Chamber member open in another tab of the same browser, the two find each other the way members do: the tin slowly bleeds that member in, and the member rots in proportion to how deep you are down here.

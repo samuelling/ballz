@@ -34,6 +34,7 @@ $('#startBtn').addEventListener('click', () => {
   if (p) p.then(r => { if (r === 'granted') { listenMotion(); check(); } else noMotion(); }).catch(() => noMotion());
   else if ('DeviceOrientationEvent' in window) { listenMotion(); check(); } else noMotion();
   $('#title').classList.remove('show'); state = 'play'; enterFloor(floorIdx);
+  if (PORTAL != null) setTimeout(() => toast('You fell through. This is the old tin. Find the way down and you’ll climb back out.', 4600), 700);
 });
 $('#bRestart').addEventListener('click', () => { initAudio(); $('#end').classList.remove('show'); if (F.oub) { state = 'play'; loadTin(0); } else restartTin(); });
 $('#bSound').addEventListener('click', () => { initAudio(); setMuted(!muted); });
@@ -86,7 +87,9 @@ addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if 
 
 // ---------- boot ----------
 loadHeads(); setupHands(); setMuted(muted); setDebug(store.get('debug', false) || location.hash === '#debug');
-enterFloor(clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
+enterFloor(PORTAL != null ? clamp(Math.round(PORTAL * 28), 1, 28) : clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
+if (PORTAL != null) { const q = s => document.querySelector('#title ' + s); q('.kicker').textContent = '★  YOU FELL THROUGH  ★'; $('#startBtn').textContent = 'FALL IN'; q('.intro').innerHTML = '*this is the old tin. it was here first.<br>one floor, then back up.'; document.querySelectorAll('#title .burst').forEach(e => e.remove()); }
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get abyss() { return abyss; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, HEADS, FX, NET, IH, setNet, get hands() { return hands; }, get member() { return member; }, get cam() { return cam; }, get rot() { return ROTL; }, lungeNow() { lungeAt = 0; }, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
   n: FLOORS.length, tilt, physics, floorAt, go(i) { runTimer = 0; enterFloor(i); layout(); }, play() { state = 'play'; } };
 if (document.fonts && document.fonts.load) Promise.all(['20px Rye', '12px "DM Mono"', '12px "Permanent Marker"', '12px "Bungee Shade"'].map(f => document.fonts.load(f))).then(() => { for (const k in fcache) delete fcache[k]._wp; layout(); }).catch(() => {});

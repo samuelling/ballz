@@ -73,6 +73,9 @@
   #shim.on { display:flex; } @keyframes shim { from { background-position:120% 0; } to { background-position:-120% 0; } }
   #fade { position:absolute; inset:0; z-index:8; background:#000; opacity:0; pointer-events:none; display:flex; align-items:center; justify-content:center; padding:0 12%; text-align:center; }
   #line { font:500 32px Caveat,cursive; color:#efe9dc; opacity:0; transition:opacity .7s; } #line.on { opacity:1; }
+  #ihDark, #ihFlash { position:absolute; inset:0; pointer-events:none; opacity:0; } #ihDark { background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 12%, rgba(0,0,0,.97) 62%); transition:opacity .25s; } #ihFlash { background:#fff8e0; }
+  #ihMark { position:absolute; z-index:9; left:8px; bottom:calc(env(safe-area-inset-bottom) + 6px); display:none; font-size:11px; color:#efe9dc; } #ihMark.on { display:flex; } #ihMark .ih-pop { left:0; right:auto; bottom:100%; top:auto; }
+  #ihWrap { border-top:1px solid rgba(40,30,20,.2); padding-top:10px; font:500 13px 'DM Mono',monospace; } #ihWrap > b { font-size:11px; letter-spacing:.12em; text-transform:uppercase; opacity:.7; } #ihBox { margin:8px 0 6px; } #ihWrap .fine { font-size:11px; line-height:1.5; opacity:.75; margin:0; } #ihWrap a { color:inherit; }
   #dot { position:absolute; z-index:9; right:6px; bottom:calc(env(safe-area-inset-bottom) + 4px); width:30px; height:30px; border:0; background:none; }
   #dot::after { content:''; display:block; width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.22); margin:auto; }
   body.p1 #dot { bottom:auto; top:calc(env(safe-area-inset-top) + 2px); right:0; }
@@ -120,11 +123,11 @@
   @keyframes ftwinkle { 0%,100% { opacity:0; transform:scale(.3) rotate(0deg); } 50% { opacity:1; transform:scale(1.2) rotate(45deg); } }
   @media (prefers-reduced-motion: reduce) { .flashy *, .flashy .rays { animation-duration:0.01s !important; animation-iteration-count:1 !important; } .ticker span:first-child { opacity:1; } .marquee .yet { opacity:1; } }
 </style>
-<script>if (/[?&]room=/.test(location.search)) location.replace("v1/" + location.search + location.hash);</script>
+<script src="invisible-hands.js"></script>
 <script type="importmap">{ "imports": { "three": "./v2/vendor/three.module.js" } }</script>
 </head>
 <body>
-<div id="card"><canvas id="gl"></canvas><div id="you"></div><div id="tint"></div><div id="skin"><span class="sk1">✨ For you</span><span class="sk2">Welcome back 👋</span><button class="sk3">Continue →</button></div><div id="badge"></div><div id="label"></div>
+<div id="card"><canvas id="gl"></canvas><div id="you"></div><div id="tint"></div><div id="ihDark"></div><div id="ihFlash"></div><div id="skin"><span class="sk1">✨ For you</span><span class="sk2">Welcome back 👋</span><button class="sk3">Continue →</button></div><div id="badge"></div><div id="label"></div>
   <div id="hKpi" class="h" data-s="11"><div class="row"><span>MRR</span><span id="kMrr">$0 <em>▲ 0%</em></span></div><div class="row"><span>Daily active users</span><span>1 (you)</span></div><div class="row"><span>Fun</span><span style="color:#dc2626">deprecated</span></div><div class="bars"><i style="height:20%"></i><i style="height:28%"></i><i style="height:35%"></i><i style="height:52%"></i><i style="height:70%"></i><i style="height:96%"></i></div></div>
 </div>
 <div id="hud">
@@ -144,7 +147,8 @@
 <div id="shim">✨ Generating solution…</div>
 <div id="fade"><div id="line"></div></div>
 <button id="dot" aria-label="Menu"></button>
-<div id="menu"><div><button id="mSound">Sound: on</button><button id="mFx">Picture effects: on</button><button id="mLevel">Hold it level, then tap here</button><button id="mOver">Start over</button><div id="jump"></div><button id="mClose">Back</button></div></div>
+<div id="ihMark"></div>
+<div id="menu"><div><button id="mSound">Sound: on</button><button id="mFx">Picture effects: on</button><button id="mLevel">Hold it level, then tap here</button><button id="mOver">Start over</button><div id="ihWrap" hidden><b>Invisible Hands</b><div id="ihBox"></div><p class="fine">Lets someone, somewhere else, push your tin around and haunt it: start a room and send them the link. The same rooms work on the sites of the <a href="https://linglab.org/chamber/" target="_blank" rel="noopener">Meridian Chamber of Commerce</a>, and follow you through a portal to the old tin.</p></div><div id="jump"></div><button id="mClose">Back</button></div></div>
 <div id="title" class="overlay show flashy">
   <div class="rays"></div>
   <div class="marquee">

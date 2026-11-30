@@ -30,7 +30,12 @@ function startDescent(b) {
   if (!VN) VN = prep(floorAt(floorIdx + 1));
   desc = { u: 0, dur: F.final ? 1.5 : 0.9, x: F.exit.x, y: F.exit.y, ball: b }; sfxWhoosh(desc.dur);
 }
+let leaving = false;
 function finishDescent() {
+  if (PORTAL != null) {   // that was the one floor: climb back out to the new tin
+    if (!leaving) { leaving = true; sfxWhoosh(1.6); document.body.style.transition = 'opacity .7s'; document.body.style.opacity = 0; setTimeout(() => location.replace(new URL('../?back=1', location.href).href), 760); }
+    desc.u = desc.dur; return;
+  }
   V = VN; VN = null; enterFloor(floorIdx + 1);
   const n = floorAt(floorIdx + 1); if (n) setTimeout(() => { if (!VN && floorAt(floorIdx + 1) === n) VN = prep(n); }, 80);
   setTimeout(() => { if (F.abyss) return; F.oub ? sfxThud(1.4) : tick(520, 0.55); haptic(0); }, 300);

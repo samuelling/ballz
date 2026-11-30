@@ -197,6 +197,10 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('steelie.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('steelie.' + k, JSON.stringify(v)); } catch (e) {} }
 };
+// Arrived through a portal from the new tin (../?portal=<how far down, 0..1>): one floor down here, then back up.
+// Nothing about the visit is saved, so the old tin's own progress is left as it was.
+const PORTAL = (() => { try { const v = new URLSearchParams(location.search).get('portal'); return v == null || v === '' || isNaN(+v) ? null : Math.max(0, Math.min(1, +v)); } catch (e) { return null; } })();
+if (PORTAL != null) store.set = () => {};
 let best = store.get('tinBest', {});
 let maxTin = store.get('maxTin', 0);
 let sens = store.get('sens', 1);
@@ -1928,7 +1932,12 @@ function startDescent(b) {
   if (!VN) VN = prep(floorAt(floorIdx + 1));
   desc = { u: 0, dur: F.final ? 1.5 : 0.9, x: F.exit.x, y: F.exit.y, ball: b }; sfxWhoosh(desc.dur);
 }
+let leaving = false;
 function finishDescent() {
+  if (PORTAL != null) {   // that was the one floor: climb back out to the new tin
+    if (!leaving) { leaving = true; sfxWhoosh(1.6); document.body.style.transition = 'opacity .7s'; document.body.style.opacity = 0; setTimeout(() => location.replace(new URL('../?back=1', location.href).href), 760); }
+    desc.u = desc.dur; return;
+  }
   V = VN; VN = null; enterFloor(floorIdx + 1);
   const n = floorAt(floorIdx + 1); if (n) setTimeout(() => { if (!VN && floorAt(floorIdx + 1) === n) VN = prep(n); }, 80);
   setTimeout(() => { if (F.abyss) return; F.oub ? sfxThud(1.4) : tick(520, 0.55); haptic(0); }, 300);
@@ -2624,6 +2633,7 @@ $('#startBtn').addEventListener('click', () => {
   if (p) p.then(r => { if (r === 'granted') { listenMotion(); check(); } else noMotion(); }).catch(() => noMotion());
   else if ('DeviceOrientationEvent' in window) { listenMotion(); check(); } else noMotion();
   $('#title').classList.remove('show'); state = 'play'; enterFloor(floorIdx);
+  if (PORTAL != null) setTimeout(() => toast('You fell through. This is the old tin. Find the way down and you’ll climb back out.', 4600), 700);
 });
 $('#bRestart').addEventListener('click', () => { initAudio(); $('#end').classList.remove('show'); if (F.oub) { state = 'play'; loadTin(0); } else restartTin(); });
 $('#bSound').addEventListener('click', () => { initAudio(); setMuted(!muted); });
@@ -2676,7 +2686,9 @@ addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if 
 
 // ---------- boot ----------
 loadHeads(); setupHands(); setMuted(muted); setDebug(store.get('debug', false) || location.hash === '#debug');
-enterFloor(clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
+enterFloor(PORTAL != null ? clamp(Math.round(PORTAL * 28), 1, 28) : clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
+if (PORTAL != null) { const q = s => document.querySelector('#title ' + s); q('.kicker').textContent = '★  YOU FELL THROUGH  ★'; $('#startBtn').textContent = 'FALL IN'; q('.intro').innerHTML = '*this is the old tin. it was here first.<br>one floor, then back up.'; document.querySelectorAll('#title .burst').forEach(e => e.remove()); }
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get abyss() { return abyss; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, HEADS, FX, NET, IH, setNet, get hands() { return hands; }, get member() { return member; }, get cam() { return cam; }, get rot() { return ROTL; }, lungeNow() { lungeAt = 0; }, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
   n: FLOORS.length, tilt, physics, floorAt, go(i) { runTimer = 0; enterFloor(i); layout(); }, play() { state = 'play'; } };
 if (document.fonts && document.fonts.load) Promise.all(['20px Rye', '12px "DM Mono"', '12px "Permanent Marker"', '12px "Bungee Shade"'].map(f => document.fonts.load(f))).then(() => { for (const k in fcache) delete fcache[k]._wp; layout(); }).catch(() => {});

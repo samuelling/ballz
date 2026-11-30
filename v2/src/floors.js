@@ -22,6 +22,17 @@ const ringLines = (c, rs, col) => { c.strokeStyle = col; c.lineWidth = 1.2; for 
 function Sink(mesh, place) { let s = null; return { get on() { return !!s; }, go(h, x, y, cb) { s = { h, x, y, t: 0, cb }; }, step(dt) { if (!s) return; s.t += dt / 0.3; const u = Math.min(1, s.t); place(lerp(s.x, s.h.x, u), lerp(s.y, s.h.y, u), u); mesh.scale.setScalar(1 - 0.5 * u); if (u >= 1) { const cb = s.cb; s = null; mesh.scale.setScalar(1); cb(); } } }; }
 const tableOf = (scene, col, z = -17) => { const t = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: col, roughness: 1 })); t.position.z = z; t.receiveShadow = true; scene.add(t); };
 
+// ---------- the portal: a hole that opens, sometimes, onto the old tin. it looks like the old tin's front door. ----------
+const PR = 6.2;
+function portalMesh() {
+  const t = tex(256, 256, c => { c.translate(128, 128); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f2c230' : '#b3261e'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 128, i * TAU / 16, (i + 1) * TAU / 16); c.fill(); }
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 128); g.addColorStop(0, '#1a0508'); g.addColorStop(0.3, 'rgba(26,5,8,.85)'); g.addColorStop(0.62, 'rgba(26,5,8,0)'); c.fillStyle = g; c.fillRect(-128, -128, 256, 256); });
+  const g = new THREE.Group(), disc = new THREE.Mesh(new THREE.CircleGeometry(PR, 40), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })), ring = new THREE.Mesh(new THREE.TorusGeometry(PR, 0.55, 10, 48), new THREE.MeshStandardMaterial({ color: 0xf2c230, emissive: 0xf2c230, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.3 }));
+  const rip = new THREE.Mesh(new THREE.RingGeometry(PR + 0.3, PR + 1.5, 48), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));   // ripples, so it is noticed
+  disc.position.z = 0.3; ring.position.z = 0.5; rip.position.z = 0.22; g.add(disc, ring, rip); g.userData.disc = disc; g.userData.rip = rip; return g;
+}
+const segDist = (x, y, s) => { const dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy, u = l2 ? clamp(((x - s[0]) * dx + (y - s[1]) * dy) / l2, 0, 1) : 0; return Math.hypot(x - s[0] - dx * u, y - s[1] - dy * u); };
+
 // ---------- a tin: the ordinary toy. walls, holes, pegs, a cup. ----------
 function tin(def) {
   return E => {
@@ -48,7 +59,17 @@ function tin(def) {
     const b = { x: def.start.x, y: def.start.y, vx: 0, vy: 0 }, W = { segs: def.walls, t: L.wallT, pegs, R: round ? hw : 0, hw, hh, r: br, damp: def.damp, onPeg(p) { if (p.bell != null) { E.bell(p.bell); E.toy(); p.fl = 1; } } };
     const sink = Sink(ball, (x, y, u) => ball.position.set(x, -y, br - 9 * u)); let over = false, t = 0;
     if (def.label) E.label(def.label);
-    return { scene, camera: cam, resize: cam.fit, b, get bx() { return b.x / hw; },
+    // the portal: somewhere the ball can reach, away from the ball, the cup and the holes. it stays a while, then closes.
+    let pt = null, ptAt = E.portalRoll() ? 4 + Math.random() * 11 : Infinity;
+    const spot = () => { for (let i = 0; i < 80; i++) { const x = (Math.random() * 2 - 1) * (hw - 11), y = (Math.random() * 2 - 1) * (hh - 11); if (round && Math.hypot(x, y) > hw - 11) continue; if (Math.hypot(x - b.x, y - b.y) < 28 || Math.hypot(x - ex.x, y - ex.y) < ex.r + PR + 5) continue;
+      if (holes.some(h => Math.hypot(x - h.x, y - h.y) < h.r + PR + 4) || pegs.some(q => Math.hypot(x - q.x, y - q.y) < q.r + PR + 2) || def.walls.some(w => segDist(x, y, w) < br + L.wallT / 2 + 0.6)) continue; return { x, y, r: PR }; } return null; };
+    const portal = dt => {
+      if (!pt) { if (E.portalAsk()) ptAt = 0; if (t < ptAt) return false; const q = spot(); ptAt = Infinity; if (!q) return false; pt = { ...q, m: portalMesh(), age: 0 }; pt.m.position.set(q.x, -q.y, 0); pt.m.scale.setScalar(0.001); board.add(pt.m); E.portalCue(); return false; }
+      pt.age += dt; const k = Math.min(1, pt.age / 0.5) * clamp((16 - pt.age) / 0.6, 0, 1); pt.m.scale.setScalar(Math.max(0.001, k * (1 + 0.06 * Math.sin(pt.age * 7)))); pt.m.userData.disc.rotation.z -= dt * 2.6; { const u = (pt.age % 1.3) / 1.3, rp = pt.m.userData.rip; rp.scale.setScalar(1 + 1.5 * u); rp.material.opacity = 0.75 * (1 - u); }
+      if (pt.age > 16) { board.remove(pt.m); pt.m.traverse(o => { if (o.geometry) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); pt = null; ptAt = t + 14 + Math.random() * 20; return false; }
+      return k > 0.9 && Math.hypot(pt.x - b.x, pt.y - b.y) < PR - 1.2;
+    };
+    return { scene, camera: cam, resize: cam.fit, b, get bx() { return b.x / hw; }, get pt() { return pt; },
       update(dt) {
         t += dt; if (def.side) board.rotation.z = E.spin; else board.rotation.set(E.tilt.y * 0.09, E.tilt.x * 0.09, 0);
         for (const p of pegs) if (p.fl > 0) { p.fl = Math.max(0, p.fl - dt * 2.5); p.m.material.emissiveIntensity = p.fl * 0.8; }
@@ -56,6 +77,7 @@ function tin(def) {
         if (over) return; if (sink.on) return sink.step(dt);
         const imp = def.side ? roll(b, E.grav.x * GS, E.grav.y * GS, dt, W) : roll(b, E.tilt.x * A, E.tilt.y * A, dt, W);
         if (imp > 30) E.tick(imp); E.roll(Math.hypot(b.vx, b.vy)); ball.position.set(b.x, -b.y, br);
+        if (portal(dt)) return sink.go(pt, b.x, b.y, () => { over = true; ball.visible = false; E.portal(); });
         for (const h of holes) if (Math.hypot(h.x - b.x, h.y - b.y) < h.r - 1) { E.fell(); return sink.go(h, b.x, b.y, () => { b.x = def.start.x; b.y = def.start.y; b.vx = b.vy = 0; ball.position.set(b.x, -b.y, br); }); }
         if (Math.hypot(ex.x - b.x, ex.y - b.y) < ex.r - 1) sink.go(ex, b.x, b.y, () => { over = true; ball.visible = false; E.done(); });
       } };
@@ -299,7 +321,7 @@ export const FLOORS = [
   { name: 'Bullseye', s: 0, make: t0 }, { name: 'Maze', s: 0, make: t1 }, { name: 'Rings', s: 0, make: t2 }, { name: 'Pins', s: 0, make: t3, after: 'people would pay for this.' },
   { name: 'Maze II', s: 1, make: t4 }, { name: 'Insert Coin', s: 2, make: t5, after: 'what if it played itself?' }, { name: 'Now With AI', s: 3, make: t6, after: 'huh. this could be a platform.' },
   { name: 'The Pivot', s: 4, make: tWheel }, { name: 'Liquidity', s: 5, make: mercury }, { name: 'The A/B Test', s: 5, make: abTest }, { name: 'Feature Creep', s: 6, make: creep }, { name: 'The Roadmap', s: 6, make: ink }, { name: 'Scale', s: 6, make: scale },
-  { name: 'Async', s: 7, make: lag, after: 'can everyone see my screen?' }, { name: 'Stealth Mode', s: 7, make: dark, quiet: true }, { name: 'The Runway', s: 7, make: runway }, { name: 'The Hype Cycle', s: 8, make: hype, after: 'it’s different this time.' }, { name: 'The Spreadsheet', s: 8, make: sheet }, { name: 'The User Journey', s: 8, make: firstPerson },
+  { name: 'Async', s: 7, make: lag, after: 'can everyone see my screen?' }, { name: 'Stealth Mode', s: 7, make: dark, quiet: true, surf: 'iron' }, { name: 'The Runway', s: 7, make: runway }, { name: 'The Hype Cycle', s: 8, make: hype, after: 'it’s different this time.' }, { name: 'The Spreadsheet', s: 8, make: sheet, surf: 'paper' }, { name: 'The User Journey', s: 8, make: firstPerson },
   { name: 'Vaporware', s: 9, make: shadow }, { name: 'Engagement', s: 9, make: engage, after: 'you stopped. why did you stop.' }, { name: 'The Bubble', s: 9, make: bubble }, { name: 'Personalization', s: 10, make: personal }, { name: 'The Platform', s: 10, make: cube, after: 'you did it. it’s the same app as everyone’s.' },
-  { name: 'Ballz', s: 11, make: tApp, end: true, after: 'one more thing.' }, { name: 'The Founder', s: 11, make: founder, end: true, noKpi: true }, { name: 'Oubliette', s: 12, make: oubliette, end: true }
+  { name: 'Ballz', s: 11, make: tApp, end: true, surf: 'plastic', after: 'one more thing.' }, { name: 'The Founder', s: 11, make: founder, end: true, noKpi: true }, { name: 'Oubliette', s: 12, make: oubliette, end: true, surf: 'stone' }
 ];
