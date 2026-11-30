@@ -308,8 +308,8 @@ function founder(c, x, y, s, m, t = 0, o = {}) {
   c.restore();
 }
 // how far gone he is on each floor
-const MORPH = { 8: 0, 9: 0.05, 10: 0.11, 11: 0.17, 12: 0.24, 13: 0.31, 14: 0.38, 15: 0.44, 16: 0.5, 17: 0.55, 18: 0.6, 19: 0.66, 20: 0.73, 21: 0.79, 22: 0.84, 23: 0.88, 24: 0.92, 25: 0.96, 26: 1, 28: 1 };
-const morphAt = i => MORPH[i] != null ? MORPH[i] : i > 26 ? 1 : 0;
+const MORPH = { 8: 0, 9: 0.05, 10: 0.11, 11: 0.17, 12: 0.24, 13: 0.31, 14: 0.38, 15: 0.44, 16: 0.5, 17: 0.55, 18: 0.6, 19: 0.66, 20: 0.73, 21: 0.79, 22: 0.84, 23: 0.88, 24: 0.91, 25: 0.94, 26: 0.96, 27: 0.98, 28: 1 };
+const morphAt = i => MORPH[i] != null ? MORPH[i] : i > 28 ? 1 : 0;
 // One of his white sheets. He has so many.
 const SHEET_TITLES = ['WHITE PAPER', 'KILLER APP', 'TERM SHEET', 'PITCH v9', 'ROADMAP', 'THE VISION', 'Q4: ONE MORE FLOOR', 'UBER FOR BALLS', 'BALL-AS-A-SERVICE', 'MONETIZE THE HOLE', 'SERIES A (SOON)', 'TAM: EVERYONE', 'PIVOT', '10x', 'SMILE.AI', 'IT WORKS ON MY MACHINE', 'GROUND FLOOR', 'WHY NOW', 'THE ASK', 'EXIT STRATEGY: NONE',
   'SYNERGY', 'PLATFORM PLAY', 'LEVERAGE THE BALL', 'DISRUPT GRAVITY', 'AI-FIRST', 'MY AI IS MY TEAM', 'DELIVERABLES', 'NORTH STAR METRIC', 'MOONSHOT', 'GO-TO-MARKET', 'BEST-IN-CLASS', 'BOIL THE OCEAN', 'SHIP IT', 'v0.0.1 (FINAL)', 'AGI (ALMOST)', 'PROMPT = PRODUCT', 'TEAM OF ONE', 'HOLE-AS-A-SERVICE', 'ECOSYSTEM', 'VERTICALS', 'POWER', 'MORE POWER', 'THOUGHT LEADERSHIP', 'SCALE EVERYTHING', 'FUN DOES NOT SCALE'];

@@ -34,13 +34,14 @@ function pinsFloor() {
     pegs.push({ x, y, r: 3.2 });
   }
   return mk({
-    title: 'Lucky Pins', body: 'plastic', bodyCol: '#f2c230', pegs, holes, start: { x: 0, y: -152 }, exit: { x: 0, y: 148, r: 11 }, theme: { paper: '#bfe3d4', ...BRASSW },
+    title: 'Lucky Pins', body: 'plastic', bodyCol: '#f2c230', pegs, holes, start: { x: 0, y: -152 }, exit: { x: 0, y: 148, r: 11 }, theme: { paper: '#2f8a72', ...BRASSW },
     decor(c) {
-      PAT.burst(c, 'rgba(255,255,255,.35)', 20, 0.1); c.fillStyle = '#f29ab1';
-      for (let i = 0; i < 20; i++) { const t = i * TAU / 20; circlePath(c, 172 * Math.cos(t), 172 * Math.sin(t), 26); c.fill(); }
-      for (const h of holes) { circlePath(c, h.x, h.y, 17); c.fillStyle = '#fff6dc'; c.fill(); c.strokeStyle = '#d8362f'; c.lineWidth = 1.2; c.stroke(); text(c, String(h.val), h.x, h.y + 22, 8, '#b3202a'); }
-      circlePath(c, 0, 148, 19); c.fillStyle = '#e8b33c'; c.fill(); text(c, 'PRIZE', 0, 124, 9, '#b3202a');
-      arcText(c, 'LUCKY PINS', 150, -Math.PI / 2 - 0.55, 12, '#b3202a', 2.5); arcText(c, 'A PRIZE EVERY TIME', 150, -Math.PI / 2 + 0.62, 8.5, '#2f5d73', 1.6);
+      // a felt board: baize, with the shapes cut out and sewn on
+      const fr = mulberry32(88); PAT.felt(c, fr, '#2f8a72'); PAT.burst(c, 'rgba(255,255,255,.07)', 20, 0.1);
+      for (let i = 0; i < 20; i++) { const t = i * TAU / 20; PAT.patch(c, fr, cc => circlePath(cc, 172 * Math.cos(t), 172 * Math.sin(t), 26), '#e77f9c'); }
+      for (const h of holes) { PAT.patch(c, fr, cc => circlePath(cc, h.x, h.y, 17), '#f3e6c4', 'rgba(200,50,45,.9)'); text(c, String(h.val), h.x, h.y + 23, 8, '#fff3d6'); }
+      PAT.patch(c, fr, cc => circlePath(cc, 0, 148, 19), '#e2a92e', 'rgba(120,40,30,.9)'); text(c, 'PRIZE', 0, 123, 9, '#fff3d6');
+      arcText(c, 'LUCKY PINS', 150, -Math.PI / 2 - 0.55, 12, '#fff3d6', 2.5); arcText(c, 'A PRIZE EVERY TIME', 150, -Math.PI / 2 + 0.62, 8.5, '#ffe08a', 1.6);
     }
   });
 }
@@ -52,11 +53,18 @@ function carouselFloor() {
     title: 'Merry-Go-Round', body: 'brass', rotors, holes: [hp(104, 200), hp(64, 20)], start: { x: 0, y: 151 }, cup: { x: 0, y: 0, r: 13, k: 0.3 }, stamp: 'SOLVED!', stampSub: 'but what was the point?',
     theme: { paper: '#f7ecd2', ...BRASSW },
     decor(c) {
-      PAT.burst(c, '#e58aa0', 16); PAT.burst(c, 'rgba(47,93,115,.25)', 32, 0.05);
-      for (const r of [150, 112, 72]) { c.strokeStyle = '#e8b33c'; c.lineWidth = 1; c.setLineDash([1, 7]); c.lineCap = 'round'; circlePath(c, 0, 0, r); c.stroke(); c.setLineDash([]); }
-      circlePath(c, 0, 0, 40); c.fillStyle = '#2f5d73'; c.fill();
-      for (let i = 0; i < 8; i++) { const t = i * TAU / 8; circlePath(c, 30 * Math.cos(t), 30 * Math.sin(t), 2.4); c.fillStyle = '#e8b33c'; c.fill(); }
-      arcText(c, 'MERRY-GO-ROUND', 156, -Math.PI / 2, 11, '#7a2430', 2.4); arcText(c, 'ROUND AND ROUND', 156, Math.PI / 2 + 0.9, 8, '#7a2430', 2);
+      // somebody small drew this one
+      const q = mulberry32(606); PAT.paper(c, q);
+      for (let i = 0; i < 16; i += 2) { const a0 = i * TAU / 16, a1 = (i + 1) * TAU / 16; scribble(c, q, cc => { cc.beginPath(); cc.moveTo(0, 0); cc.arc(0, 0, 176, a0, a1); cc.closePath(); }, ['#e2557a', '#f08a2c', '#e2557a', '#4a8fd0'][(i / 2) % 4], (a0 + a1) / 2 + Math.PI / 2 + wobXY(q, 0.3), 3.4, 2.4); crayon(c, q, [[0, 0], [176 * Math.cos(a0), 176 * Math.sin(a0)]], '#5a3a2a', 1.2, 1.3); crayon(c, q, [[0, 0], [176 * Math.cos(a1), 176 * Math.sin(a1)]], '#5a3a2a', 1.2, 1.3); }
+      for (const r of [150, 112, 72]) crayon(c, q, ringPts(0, 0, r, 48), '#e0a020', 1.5, 1.1);
+      scribble(c, q, cc => circlePath(cc, 0, 0, 40), '#2f5d9a', 0.6, 2.6, 2.6, 46); crayon(c, q, ringPts(0, 0, 40, 30), '#1f3d6a', 1.8, 1.2, 3);
+      // a sun, a stick person with a balloon, and their name
+      crayon(c, q, ringPts(-118, -118, 13, 18), '#f0b020', 2, 1, 3); for (let i = 0; i < 9; i++) { const a = i * TAU / 9; crayon(c, q, [[-118 + 17 * Math.cos(a), -118 + 17 * Math.sin(a)], [-118 + 26 * Math.cos(a), -118 + 26 * Math.sin(a)]], '#f0b020', 1.6, 0.8); }
+      crayon(c, q, ringPts(116, 96, 6, 12), '#3a2a22', 1.4, 0.7); crayon(c, q, [[116, 102], [116, 122]], '#3a2a22', 1.4, 0.7); crayon(c, q, [[106, 108], [116, 110], [127, 104]], '#3a2a22', 1.4, 0.7); crayon(c, q, [[110, 134], [116, 122], [123, 134]], '#3a2a22', 1.4, 0.7);
+      crayon(c, q, [[127, 104], [131, 86]], '#3a2a22', 0.8, 0.8); scribble(c, q, cc => circlePath(cc, 132, 76, 9), '#d8362f', 1, 2, 2, 12); crayon(c, q, ringPts(132, 76, 9, 14), '#a01818', 1.2, 0.7);
+      crayon(c, q, [[113, 95], [115, 97], [119, 95]], '#3a2a22', 0.8, 0.3);
+      arcText(c, 'merry go round', 156, -Math.PI / 2, 13, '#b02040', 1.6, MARKER); arcText(c, 'round and round and round', 156, Math.PI / 2 + 0.9, 8, '#2f5d9a', 1.4, MARKER);
+      text(c, 'i made this!', -104, 128, 7, '#3a2a22', { font: MARKER, rot: -0.2 });
     }
   });
 }
@@ -218,7 +226,7 @@ function desksFloor() {
     jugs: [{ x: -130, y: 30, col: '#7a4a2e', rust: true }, { x: 132, y: 62, col: '#7a4a2e', rust: true }],
     start: { x: 110, y: 185 }, exit: { x: 120, y: -188, r: 11 },
     decor(c) {
-      PAT.flags(c, r, ['#7c7e82', '#74767a', '#84868a'], '#3a3b3e', 40); PAT.stains(c, r, 'rgba(0,0,0,.28)', 8); jargon(c, r, 16, 150, 215, 0.2, ['#ffffff', '#cfe3ee', '#e8b33c']);
+      PAT.carpet(c, r, ['#6b7280', '#646b79', '#727988'], 40, 160, 230); PAT.stains(c, r, 'rgba(0,0,0,.28)', 8); jargon(c, r, 16, 150, 215, 0.2, ['#ffffff', '#cfe3ee', '#e8b33c']);
       c.fillStyle = 'rgba(255,255,255,.07)'; for (const [x, y] of [[100, 150], [-90, 60], [60, -60], [-90, -175]]) c.fillRect(x - 26, y - 14, 52, 28);
       [['AGENT 1', 100, 150], ['AGENT 2', -90, 60], ['AGENT 3', 60, -60], ['CEO (ME)', -90, -175]].forEach(([t, x, y]) => text(c, t, x, y, 5, 'rgba(255,255,255,.5)', { font: MONO }));
       poster(c, 160, 230, 66, 22, 0, ['NO TOYS AT DESKS'], undefined, [160, 230]); poster(c, -160, -230, 70, 28, -0.03, ['THIS HAS A POINT', 'and it is important'], undefined, [160, 230]);
@@ -365,10 +373,68 @@ function promptFloor() {
         text(c, a, 0, Y(i) + 62, 7, i === 9 ? '#d8362f' : '#58d67a', { font: MONO });
       });
       jargon(c, mulberry32(26), 30, 150, 640, 0.07, ['#58d67a']);
-      c.save(); c.globalAlpha = 0.2; founder(c, 0, 440, 160, morphAt(26)); c.restore();
+      c.save(); c.globalAlpha = 0.2; founder(c, 0, 440, 160, 1); c.restore();
       text(c, 'remember when this was a toy?', 0, 612, 6, 'rgba(239,232,214,.3)', { font: MARKER });
     }
   });
+}
+
+// --- the 360° review: a staircase wound round a glass tower. it turns as you go round it. he is inside, and he turns too. ---
+function reviewFloor() {
+  const FW = 200, N = 10, Y = n => -168 + n * 36, X0 = n => -400 + (n % 4) * FW, walls = [], gates = [], checks = [];
+  const notes = ['SELF: exceeds expectations', 'PEER (me): visionary', 'MANAGER (me): 10x founder', 'MY AI: “great question!”', 'SKIP-LEVEL (me): promote', 'CUSTOMER (me): would pay', 'YOU: “still playing”', 'ACTION: stop playing', 'GROWTH AREA: fun (cut)', 'SIGN HERE →'];
+  for (let n = 0; n < N; n++) {
+    const x0 = X0(n), y = Y(n); walls.push([[x0, n ? y - 36 : -220], [x0, y], [x0 + FW, y]]); checks.push({ x: x0 + 26, y: y - 14 });
+    if (n === 3 || n === 5 || n === 7) gates.push({ ax: x0 + 120, ay: y - 36, bx: x0 + 120, by: y, p: 3.4, open: 0.5, ph: n * 0.21 });
+  }
+  const xe = X0(N - 1), ye = Y(N - 1); walls.push([[xe + FW, ye - 40], [xe + FW, ye]]);
+  return mk({
+    title: 'The 360° Review', intro: 'Time for your 360. I asked everyone. Everyone is me.', shape: 'rect', w: 300, h: 440, ww: 800, wh: 440, body: 'lacquer', side: true, cube: true, wallH: 0, wallT: 7, amb: 'wind',
+    theme: { paper: '#1d252e', wall: '#d9dde2', hi: '#ffffff', lo: '#3a3f46' }, walls, gates, checks, start: { x: -370, y: Y(0) - 14 }, exit: { x: xe + 160, y: ye - 12, r: 11 },
+    decor(c) {
+      ['#27323f', '#3b2a31', '#28392f', '#3a3427'].forEach((col, j) => { c.fillStyle = col; c.fillRect(-400 + j * FW, -220, FW, 440); });
+      c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 0.6; for (let y = -220; y < 220; y += 12) { c.beginPath(); c.moveTo(-400, y); c.lineTo(400, y); c.stroke(); }
+      ['STRENGTHS', 'WEAKNESSES', 'OPPORTUNITIES', 'THREATS'].forEach((w, j) => {
+        const x = -300 + j * FW; text(c, w[0], x, 30, 150, 'rgba(255,255,255,.07)'); text(c, w, x, 205, 11, 'rgba(232,179,60,.8)');
+        text(c, ['all of them', 'none on file', 'every one', 'play'][j], x, 190, 6, 'rgba(255,255,255,.5)', { font: MONO });
+      });
+      text(c, 'THE 360° REVIEW', -300, -208, 12, '#e8b33c'); text(c, 'feedback from every side', -300, -194, 5.5, 'rgba(255,255,255,.6)', { font: MONO });
+      for (let n = 0; n < N; n++) text(c, notes[n], X0(n) + 100, Y(n) + 13, 8, n === 6 ? '#ff8f7a' : '#f1e6cc', { font: n === 6 ? MARKER : MONO });
+      jargon(c, mulberry32(360), 16, 400, 220, 0.06, ['#ffffff']);
+    }
+  });
+}
+
+// --- face time: the board is his face. the eyes open into holes, the nose honks, and the way down is the mouth, when it opens. ---
+function faceFloor() {
+  const S = 440, P = (u, v) => [(u - 0.5) * S, (v - 0.52) * S], [lx, ly] = P(0.38, 0.465), [rx, ry] = P(0.616, 0.466), [nx, ny] = P(0.492, 0.56), [mx, my] = P(0.492, 0.77);
+  const eye = (x, y, ph) => ({ x, y, r: 15, blink: { p: 5.6, open: 0.4, ph }, ball: true }), tear = (u, v) => { const [x, y] = P(u, v); return { x, y, r: 8 }; };
+  const G = mk({
+    title: 'Face Time', intro: 'Let’s get some face time.', R: 171, body: 'lacquer', wallH: 0, face: true, amb: 'drip', mods: { dome: 0.07 }, theme: { paper: '#0c0a0b', ...IRONW },
+    holes: [eye(lx, ly, 0), eye(rx, ry, 0.5), tear(0.352, 0.575), tear(0.338, 0.655), tear(0.648, 0.575), tear(0.664, 0.655)],
+    pegs: [{ x: nx, y: ny, r: 21, bumper: true, nose: true }], start: { x: 0, y: -112 }, exit: { x: mx, y: my, r: 21, blink: { p: 6.5, open: 0.42, ph: 0.55 } },
+    decor(c) {
+      const g = c.createRadialGradient(0, 0, 40, 0, 0, 175); g.addColorStop(0, '#2a1216'); g.addColorStop(1, '#070506'); c.fillStyle = g; c.fillRect(-B, -B, 2 * B, 2 * B);
+      arcText(c, 'FACE TIME', 156, Math.PI, 13, '#e8b33c', 2); arcText(c, 'OPEN-DOOR POLICY', 156, 0, 9, 'rgba(246,230,200,.75)', 1.6);
+      if (HEADS.big) c.drawImage(HEADS.big, 0, 0, 720, 720, -S / 2, -0.52 * S, S, S);
+    },
+    live(c, t, pb) {
+      const o = holeOpen(G.exit, t), im = HEADS.big, f = o * 3, i0 = Math.min(2, f | 0), fr = f - i0;
+      if (im) { c.drawImage(im, i0 * 720, 0, 720, 720, -S / 2, -0.52 * S, S, S); if (fr > 0.02) { c.globalAlpha = fr; c.drawImage(im, (i0 + 1) * 720, 0, 720, 720, -S / 2, -0.52 * S, S, S); c.globalAlpha = 1; } }
+      else { founder(c, 0, 10, 105, 1, t, { body: false, gnash: o }); circlePath(c, mx, my, 21 * o); c.fillStyle = '#000'; c.fill(); }
+      if (G._mo > 0.5 && o <= 0.5) { sfxChomp(1); haptic(0); } G._mo = o;
+      for (const h of G.holes) {
+        if (!h.ball) { drawHole(c, h); continue; }
+        // the eyes follow the ball, until they open
+        const e = holeOpen(h, t), dx = pb ? pb.x - h.x : 0, dy = pb ? pb.y - h.y : 0, d = Math.hypot(dx, dy) || 1, q = Math.min(7, d * 0.08);
+        circlePath(c, h.x, h.y, 14); c.fillStyle = '#f6f1e6'; c.fill(); c.strokeStyle = '#1a1012'; c.lineWidth = 1.6; c.stroke();
+        c.strokeStyle = 'rgba(190,30,30,.55)'; c.lineWidth = 0.6; for (let i = 0; i < 5; i++) { const a = i * 1.3 + h.x; c.beginPath(); c.moveTo(h.x + Math.cos(a) * 13, h.y + Math.sin(a) * 13); c.lineTo(h.x + Math.cos(a + 0.3) * 7, h.y + Math.sin(a + 0.3) * 7); c.stroke(); }
+        circlePath(c, h.x + dx / d * q * (1 - e), h.y + dy / d * q * (1 - e), 3 + 12 * e); c.fillStyle = '#000'; c.fill();
+        if (e > 0.5) { circlePath(c, h.x, h.y, 15); c.strokeStyle = 'rgba(200,30,40,.8)'; c.lineWidth = 1.4; c.stroke(); }
+      }
+    }
+  });
+  return G;
 }
 
 // --- the deep dive: no floor at all. you fall, they come out of the walls, and at the bottom is the funnel. ---
@@ -415,27 +481,32 @@ const FLOORS = [
   () => spiralFloor({ holes: [2.3, 3.05, 3.8, 4.5, 5.2], label: "UNDERTOW · DON'T LOOK DOWN", theme: { paper: '#dfd0b0', ink: '#1f6f78', wedge: 'rgba(31,111,120,.10)', band: 'rgba(209,70,47,.16)', ring: 'rgba(209,70,47,.5)' } }),
   () => spiralFloor({ mirror: true, out: true, stamp: 'SOLVED!', holes: [2.6, 3.35, 4.1, 4.85], label: 'UNDERTOW · FLOOR TWO', theme: { paper: '#c9d6cd', ink: '#7a2430', wedge: 'rgba(122,36,48,.08)', band: 'rgba(31,111,120,.16)', ring: 'rgba(122,36,48,.45)' } }),
   () => woodMaze(6, 9, 7, false, 0), () => woodMaze(8, 11, 21, true, 1),
-  pinsFloor, carouselFloor, ringOneFloor, wireFloor, juggleFloor, mirrorFloor, paradigmFloor, wheelFloor, pivotFloor, founderFloor, elevatorFloor, circlingFloor,
-  groundFloor, desksFloor, roadmapFloor, runwayFloor, grindFloor, dataRoomFloor, promptFloor,
+  pinsFloor, carouselFloor,
+  // the spray paint starts small
+  () => tagged(ringOneFloor(), 10, 1, 13, 15), () => scatter(tagged(wireFloor(), 11, 2, 13, 18), 11, ['gecko']), () => scatter(tagged(juggleFloor(), 12, 3, 13, 20), 12, ['gecko']), () => scatter(tagged(mirrorFloor(), 13, 9, 14, 32), 13, ['gecko']),
+  () => tagged(paradigmFloor(), 14, 3, 13, 20), () => scatter(tagged(wheelFloor(), 15, 5, 14, 26), 15, ['gecko']), () => scatter(tagged(pivotFloor(), 16, 11, 14, 34), 16, ['gecko', 'dog']),
+  () => { const F = over(founderFloor(), c => PAT.clay(c, mulberry32(17), 178, 178)); F.relief = 1.7; return F; }, elevatorFloor, () => scatter(circlingFloor(), 19, ['gecko', 'mug']),
+  () => deep(groundFloor(), 20, 0.25, ['mug', 'trophy', 'gecko']), () => deep(desksFloor(), 21, 0.35, ['mug', 'mug', 'trophy', 'gecko']), () => deep(roadmapFloor(), 22, 0.45), () => deep(runwayFloor(), 23, 0.55), () => deep(reviewFloor(), 24, 0.6),
+  () => deep(grindFloor(), 25, 0.72, ['trophy', 'trophy', 'mug', 'dog', 'gecko']), () => deep(dataRoomFloor(), 26, 0.82, ['trophy', 'trophy', 'trophy', 'mug', 'dog', 'gecko']), faceFloor, () => deep(promptFloor(), 28, 1),
   () => ringFloor({ ...BULL1, stamp: 'SOLVED!', stampSub: 'you win. game over.', final: true }),
   abyssFloor,
-  oublietteFloor
+  () => scatter(oublietteFloor(), 31, ['gecko', 'trophy', 'trophy', 'trophy', 'mug', 'dog'], 26, 36)
 ];
-const TINS = [['Bullseye', 0, 3], ['Night Owl', 3, 1], ['Undertow', 4, 2], ['Labyrinth', 6, 2], ['Lucky Pins', 8, 2], ['The Big Top', 10, 3], ['Fun House', 13, 4], ['The Founder', 17, 3], ['The Ground Floor', 20, 7], ['Bullseye', 27, 1], ['The Deep Dive', 28, 1], ['Oubliette', 29, 1]];
+const TINS = [['Bullseye', 0, 3], ['Night Owl', 3, 1], ['Undertow', 4, 2], ['Labyrinth', 6, 2], ['Lucky Pins', 8, 2], ['The Big Top', 10, 3], ['Fun House', 13, 4], ['The Founder', 17, 3], ['The Ground Floor', 20, 9], ['Bullseye', 29, 1], ['The Deep Dive', 30, 1], ['Oubliette', 31, 1]];
 const tinOf = i => { for (let t = TINS.length - 1; t >= 0; t--) if (i >= TINS[t][1]) return t; return 0; };
 const fcache = {};
 function floorAt(i) { if (i < 0 || i >= FLOORS.length) return null; if (!fcache[i]) { fcache[i] = FLOORS[i](); fcache[i].idx = i; } return fcache[i]; }
 function hudText(i) {
   const t = tinOf(i), j = i - TINS[t][1], n = TINS[t][2], F = floorAt(i);
-  if (t === 11) return ['Floor 31 of 30', 'Oubliette'];
+  if (t === 11) return [`Floor ${FLOORS.length + 1} of ${FLOORS.length}`, 'Oubliette'];
   if (t === 10) return ['There is no floor', F.title];
   if (t === 9) return ['No. 1 · Floor 1 of 3', 'Bullseye'];
   if (t === 8) return [`No. 9 · Floor ${j + 1} of ${j + 1}`, F.title];
   return [`No. ${t + 1}` + (n > 1 ? ` · Floor ${j + 1} of ${n}` : ''), t >= 4 ? F.title : TINS[t][0]];
 }
 // where he is in the glass: [alpha, size, x, y] as fractions of the tin
-const REFL = { 26: [0.09, 1.8, 0, 0.05], 8: [0.053, 0.16, -0.62, -0.6], 9: [0.068, 0.2, -0.58, -0.55], 10: [0.09, 0.26, -0.5, -0.5], 11: [0.105, 0.3, 0.5, -0.46], 12: [0.12, 0.36, 0.42, -0.4], 13: [0.135, 0.42, -0.36, -0.34], 14: [0.143, 0.46, 0.34, -0.3], 15: [0.15, 0.5, 0.3, -0.28], 16: [0.165, 0.58, -0.22, -0.2], 20: [0.06, 0.8, 0, -0.1], 21: [0.068, 0.95, 0.05, -0.05], 22: [0.06, 0.9, 0.2, -0.1], 23: [0.068, 1.1, -0.05, 0], 24: [0.09, 1.3, 0, 0], 25: [0.06, 1.6, 0, 0.05] };
-const ROT = { 8: 0, 9: 0.05, 10: 0.12, 11: 0.18, 12: 0.25, 13: 0.33, 14: 0.38, 15: 0.44, 16: 0.5, 17: 0.6, 18: 0.66, 19: 0.72, 20: 0.8, 21: 0.84, 22: 0.87, 23: 0.9, 24: 0.94, 25: 0.97, 26: 1 };
+const REFL = { 28: [0.09, 1.8, 0, 0.05], 8: [0.053, 0.16, -0.62, -0.6], 9: [0.068, 0.2, -0.58, -0.55], 10: [0.09, 0.26, -0.5, -0.5], 11: [0.105, 0.3, 0.5, -0.46], 12: [0.12, 0.36, 0.42, -0.4], 13: [0.135, 0.42, -0.36, -0.34], 14: [0.143, 0.46, 0.34, -0.3], 15: [0.15, 0.5, 0.3, -0.28], 16: [0.165, 0.58, -0.22, -0.2], 20: [0.06, 0.8, 0, -0.1], 21: [0.068, 0.95, 0.05, -0.05], 22: [0.06, 0.9, 0.2, -0.1], 23: [0.068, 1.1, -0.05, 0], 25: [0.09, 1.3, 0, 0], 26: [0.06, 1.6, 0, 0.05] };
+const ROT = { 8: 0, 9: 0.05, 10: 0.12, 11: 0.18, 12: 0.25, 13: 0.33, 14: 0.38, 15: 0.44, 16: 0.5, 17: 0.6, 18: 0.66, 19: 0.72, 20: 0.8, 21: 0.84, 22: 0.87, 23: 0.9, 24: 0.92, 25: 0.94, 26: 0.97, 27: 0.99, 28: 1 };
 const QUIPS = ['That wasn’t fun. Good. Fun is for kids.', 'This has a point.', 'We are building something Important.', 'It Can Do Things.', 'That’s a learning.', 'Let’s take this offline.', 'Per my last floor.', 'It’s not a bug. It’s the roadmap.', 'Have you read my white paper?', 'One more floor and we ship.', 'I vibe coded this in a weekend.', 'This is going to make so much money.', 'Get in on the ground floor. It’s further down.', 'Don’t go. I have forty more ideas.', 'It’s like a ball. But Important.',
   'Let’s leverage that synergy.', 'It’s not a toy. It’s a platform.', 'Think bigger. Think vertical.', 'Love that energy. Let’s monetize it.', 'We should productize this.'];
 // the last quarter: power, grandiosity, and the team of one

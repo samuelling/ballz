@@ -1,0 +1,108 @@
+<!DOCTYPE html><html><body style="margin:0;background:#444"><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/samuelling/scultera/vendor/three.module.js","three/addons/":"/samuelling/scultera/vendor/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const SC = '/samuelling/scultera/sam/take4/';
+const cv = document.getElementById('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+R.setClearColor(0, 0); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NoToneMapping;
+const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(22, 0.8, 0.05, 20);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x202028, 0.55), key = new THREE.DirectionalLight(0xffffff, 2.4), rim = new THREE.DirectionalLight(0xbfd0ff, 1.5), under = new THREE.DirectionalLight(0xffe2c0, 0);
+S.add(hemi, key, rim, under);
+const PIV = new THREE.Vector3(0, -0.10, -0.08), AX = new THREE.Vector3(0, -0.10, -0.086), CW = new THREE.Vector3(0, 0, -0.08);
+const U = { q: { value: new THREE.Vector4(0, 0, 0, 1) }, tex: { value: null }, mc: { value: new THREE.Vector3(0.035, 0, 0) } };
+const HC = new THREE.Vector3(0, 0.02, -0.08);   // roughly the middle of the head: it turns about this
+const spin = new THREE.Group(); spin.position.copy(HC); S.add(spin);
+const parts = {}, EYEC = {}; let MOT = null;
+function patch(mat, o, kind) {
+  const inv = o.userData.inv;
+  const u = { uHeadQ: U.q, uPivot: { value: PIV.clone().applyMatrix4(inv) }, uGazeQ: { value: new THREE.Vector4(0, 0, 0, 1) }, uEyeC: { value: new THREE.Vector3() }, uJaw: { value: new THREE.Vector3() }, uRestM: { value: o.userData.rest }, uCw: { value: CW }, uTex: U.tex, uMouthCol: U.mc, uEyeCW: { value: kind === 'eye' ? EYEC[o.name].clone() : new THREE.Vector3() }, uKind: { value: kind === 'eye' ? 1 : kind === 'head' ? 0 : 2 } };
+  if (kind === 'eye') u.uEyeC.value.copy(EYEC[o.name]).applyMatrix4(inv);
+  o.userData.u = u;
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute float headW; uniform vec4 uHeadQ; uniform vec3 uPivot; uniform vec4 uGazeQ; uniform vec3 uEyeC; uniform vec3 uJaw; uniform mat4 uRestM; uniform vec3 uCw; uniform vec3 uEyeCW; varying vec3 vDir; varying vec3 vE; varying vec3 vRw; varying vec3 vCw;
+vec3 qrot(vec4 q, vec3 v){ return v + 2.0*cross(q.xyz, cross(q.xyz, v) + q.w*v); }`)
+      .replace('#include <defaultnormal_vertex>', `objectNormal = qrot(uGazeQ, objectNormal); objectNormal = normalize(mix(objectNormal, qrot(uHeadQ, objectNormal), headW));
+#include <defaultnormal_vertex>`)
+      .replace('#include <project_vertex>', `vDir = (uRestM * vec4(position,1.0)).xyz - uCw; vE = normalize((uRestM * vec4(position,1.0)).xyz - uEyeCW);
+transformed = qrot(uGazeQ, transformed - uEyeC) + uEyeC + uJaw;
+transformed = mix(transformed, qrot(uHeadQ, transformed - uPivot) + uPivot, headW);
+vRw = (uRestM * vec4(position,1.0)).xyz; vCw = (uRestM * vec4(transformed,1.0)).xyz;
+#include <project_vertex>`);
+    // colour is stripped: anything not from the painted texture goes grey
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D uTex; uniform vec3 uMouthCol; uniform float uKind; varying vec3 vDir; varying vec3 vE; varying vec3 vRw; varying vec3 vCw;`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#if defined( USE_COLOR_ALPHA )
+ totalEmissiveRadiance += vec3(eyeGlow);
+#endif`).replace('#include <color_fragment>', `#if defined( USE_COLOR_ALPHA )
+ vec3 dd = normalize(vDir); vec2 tuv = vec2(atan(dd.x, dd.z)*0.15915494+0.5, asin(clamp(dd.y,-1.0,1.0))*0.31830989+0.5);
+ vec3 vc = vec3(dot(vColor.rgb, vec3(0.299,0.587,0.114)));
+ float eyeGlow = 0.0;
+ if (uKind > 0.5 && uKind < 1.5) {   // eyes: staring white, a pale ring, a pinprick pupil, a few veins
+   float z = normalize(vE).z, ang = atan(vE.y, vE.x);
+   float vein = smoothstep(0.985, 1.0, sin(ang * 9.0 + z * 14.0) * 0.5 + 0.5) * smoothstep(0.9, 0.55, z) * 0.5;
+   vec3 e = mix(vec3(1.0, 0.98, 0.95), vec3(0.85, 0.12, 0.10), vein);
+   e = mix(e, vec3(0.62, 0.66, 0.70), smoothstep(0.925, 0.94, z)); e = mix(e, vec3(0.18), smoothstep(0.925, 0.932, z) * (1.0 - smoothstep(0.936, 0.944, z)));
+   e = mix(e, vec3(0.0), smoothstep(0.982, 0.987, z));
+   diffuseColor.rgb *= e; eyeGlow = dot(e, vec3(0.333)) * 0.55;
+ } else {
+   diffuseColor.rgb *= mix(vc, texture2D(uTex, tuv).rgb, vColor.a);
+   // where the skin is pulled far past its resting size (the inside of an open mouth) it goes to a dark throat
+   float st = length(fwidth(vRw)) / max(1e-6, length(fwidth(vCw)));
+   float mouth = smoothstep(0.8, 0.5, st) * smoothstep(0.42, 0.3, length((dd.xy - vec2(0.0, -0.5))*vec2(1.0,1.2)) + (dd.z<0.0?1.0:0.0));
+   diffuseColor.rgb = mix(diffuseColor.rgb, uMouthCol, mouth);
+ }
+#elif defined( USE_COLOR )
+ diffuseColor.rgb *= vec3(dot(vColor.rgb, vec3(0.299,0.587,0.114)));
+#endif`);
+  };
+  mat.customProgramCacheKey = () => 'c7' + kind; mat.needsUpdate = true;
+}
+const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+const [g, mot, tx] = await Promise.all([new Promise((res, rej) => ld.load(SC + 'sam_take4.glb', res, undefined, rej)), fetch(SC + 'motion.json').then(r => r.json()), new Promise((res, rej) => new THREE.TextureLoader().load('/rend/' + (new URLSearchParams(location.search).get('tex') || 'clown_tex.png') + '?' + Date.now(), res, undefined, rej))]);
+tx.colorSpace = THREE.SRGBColorSpace; tx.generateMipmaps = false; tx.minFilter = THREE.LinearFilter; tx.magFilter = THREE.LinearFilter; tx.wrapS = THREE.RepeatWrapping; tx.needsUpdate = true; U.tex.value = tx;
+MOT = mot; const ex = g.parser.json.extras || {}; EYEC.eyeR = new THREE.Vector3(...ex.eyeR_c); EYEC.eyeL = new THREE.Vector3(...ex.eyeL_c);
+g.scene.updateMatrixWorld(true);
+g.scene.traverse(o => {
+  if (!o.isMesh) return; if (o.name.startsWith('eye')) o.name = o.name.slice(0, 4);
+  const kind = o.name.startsWith('eye') ? 'eye' : (o.name === 'teethL' ? 'jaw' : o.name === 'teethU' ? 'teeth' : 'head');
+  o.userData.rest = o.matrixWorld.clone(); o.userData.inv = o.matrixWorld.clone().invert();
+  const pos = o.geometry.attributes.position, n = pos.count, w = new Float32Array(n), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.userData.rest); const x = Math.min(1, Math.max(0, (v.y + 0.19) / 0.07)); w[i] = x * x * (3 - 2 * x); }
+  o.geometry.setAttribute('headW', new THREE.BufferAttribute(w, 1));
+  const m = o.material.clone(); o.material = m; m.metalness = 0; m.roughness = Math.max(m.roughness, kind === 'eye' ? 0.25 : 0.8);
+  if (kind === 'teeth' || kind === 'jaw') { m.color.set(0xd9d2b0); m.roughness = 0.35; }
+  patch(m, o, kind === 'teeth' ? 'head' : kind); o.frustumCulled = false; parts[o.name] = o;
+});
+g.scene.position.copy(HC).multiplyScalar(-1); spin.add(g.scene);
+for (const e of ['eyeR', 'eyeL']) parts[e].scale.multiplyScalar(1.28);   // bulging
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qx = new THREE.Quaternion(), qy = new THREE.Quaternion(), ID = new THREE.Quaternion(), YA = new THREE.Vector3(0, 1, 0), XA = new THREE.Vector3(1, 0, 0);
+const REST = MOT.front;
+// mix: [[frame, weight], ...] of tracked expressions, summed over the resting face
+function pose(mix, gaze) {
+  const h = parts.head, inf = h.morphTargetInfluences, K = MOT.K, base = MOT.coef[REST]; const jaw = [0, 0, 0];
+  for (let k = 0; k < K; k++) { let c = base[k]; for (const [f, w] of mix) c += (MOT.coef[f][k] - base[k]) * w; inf[k] = c; }
+  for (const [f, w] of mix) for (let k = 0; k < 3; k++) jaw[k] += (MOT.jaw[f][k] - MOT.jaw[REST][k]) * w;
+  for (let k = 0; k < 3; k++) jaw[k] += MOT.jaw[REST][k];
+  U.q.value.set(0, 0, 0, 1);
+  ['eyeR', 'eyeL'].forEach(e => { const ob = parts[e]; qy.setFromAxisAngle(YA, THREE.MathUtils.degToRad(gaze[0])); qx.setFromAxisAngle(XA, THREE.MathUtils.degToRad(-gaze[1])); const gq = qx.clone().multiply(qy); ob.userData.u.uGazeQ.value.set(gq.x, gq.y, gq.z, gq.w); });
+  const tl = parts.teethL; const v = new THREE.Vector4(jaw[0], jaw[1], jaw[2], 0).applyMatrix4(tl.userData.inv); tl.userData.u.uJaw.value.set(v.x, v.y, v.z);
+}
+window.shot = (o) => {
+  const w = o.w || 400, h = o.h || 500; R.setPixelRatio(1); R.setSize(w, h, false); cv.style.width = w + 'px'; cv.style.height = h + 'px'; C.aspect = w / h; C.fov = o.fov || 20; C.updateProjectionMatrix();
+  pose(o.mix || [], o.gaze || [0, 0]); if (o.mc) U.mc.value.set(...o.mc); else U.mc.value.set(0.035, 0, 0);
+  spin.rotation.set(0, 0, 0); spin.quaternion.setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(o.pitch || 0), THREE.MathUtils.degToRad(o.yaw || 0), THREE.MathUtils.degToRad(o.roll || 0), 'YXZ'));
+  const d = o.dist || 1.15; C.position.set(HC.x, HC.y + (o.cy || 0), HC.z + d); C.lookAt(HC.x, HC.y + (o.cy || 0), HC.z);
+  const L = o.light || 'top';
+  if (L === 'top') { key.position.set(-0.5, 1.1, 0.9); key.intensity = 2.6; rim.position.set(0.9, 0.5, -1); rim.intensity = 1.6; under.intensity = 0; hemi.intensity = 0.5; }
+  else if (L === 'under') { key.position.set(0.3, 0.4, 1); key.intensity = 0.5; rim.position.set(-0.8, 0.8, -1); rim.intensity = 1.8; under.position.set(0, -1, 0.75); under.intensity = 3.0; hemi.intensity = 0.22; }
+  else { key.position.set(0, 0.3, 1); key.intensity = 2.2; rim.intensity = 0.6; under.intensity = 0; hemi.intensity = 0.7; }
+  R.render(S, C); return cv.toDataURL('image/png');
+};
+window.where = () => { const o = {}; for (const e of ['eyeR', 'eyeL']) { const v = EYEC[e].clone().sub(HC).applyQuaternion(spin.quaternion).add(HC).project(C); o[e] = [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5]; } return o; };
+window.info = () => ({ K: MOT.K, frames: MOT.frames, front: MOT.front });
+window.ready = true;
+</script></body></html>

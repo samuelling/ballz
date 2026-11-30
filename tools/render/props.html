@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><body style="margin:0;background:#444"><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/samuelling/scultera/vendor/three.module.js","three/addons/":"/samuelling/scultera/vendor/addons/"}}</script>
+<script type="module">
+// Small sculpted props for the lower floors: the sad gecko (a Blender sculpt from Scultera) and three lumpy clay things.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const cv = document.getElementById('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+R.setClearColor(0, 0); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
+const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(20, 1, 0.01, 50);
+S.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture; S.environmentIntensity = 0.55;
+const key = new THREE.DirectionalLight(0xfff2e0, 2.6); key.position.set(-0.6, 1.2, 0.9); const rim = new THREE.DirectionalLight(0xbfd0ff, 1.4); rim.position.set(0.9, 0.4, -1); S.add(key, rim);
+const n3 = (x, y, z) => Math.sin(x * 1.7 + y * 2.3) * Math.sin(y * 1.9 - z * 2.1) * 0.6 + Math.sin(x * 4.1 - z * 3.3 + y * 2.7) * 0.3 + Math.sin(x * 9.2 + y * 8.1 + z * 7.3) * 0.1;
+function lump(geo, amp, f = 9) {   // pushed about by thumbs
+  geo.computeVertexNormals(); const p = geo.attributes.position, n = geo.attributes.normal;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = n3(x * f, y * f, z * f) * amp; p.setXYZ(i, x + n.getX(i) * d, y + n.getY(i) * d, z + n.getZ(i) * d); }
+  geo.computeVertexNormals(); return geo;
+}
+const M = (color, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color, roughness: 0.7, metalness: 0 }, o));
+const objs = {};
+function add(g, geo, mat, pos, rot, amp = 0.006, f = 14) { const m = new THREE.Mesh(lump(geo, amp, f), mat); if (pos) m.position.set(...pos); if (rot) m.rotation.set(...rot); g.add(m); return m; }
+{ // the trophy: there has to be a winner
+  const g = new THREE.Group(), gold = M(0xd9a52b, { metalness: 0.55, roughness: 0.38 }), dark = M(0x2a2420, { roughness: 0.6 });
+  const prof = [[0.001, 0.33], [0.15, 0.38], [0.19, 0.5], [0.2, 0.62], [0.225, 0.64], [0.22, 0.5], [0.17, 0.36], [0.06, 0.27], [0.035, 0.22], [0.035, 0.1], [0.1, 0.05], [0.16, 0.03], [0.16, 0], [0.001, 0]].map(([r, y]) => new THREE.Vector2(r, y));
+  add(g, new THREE.LatheGeometry(prof, 64), gold, null, null, 0.016, 9); g.children[0].material.side = THREE.DoubleSide;
+  add(g, new THREE.BoxGeometry(0.36, 0.11, 0.36, 12, 4, 12), dark, [0, -0.055, 0], null, 0.004);
+  for (const s of [-1, 1]) add(g, new THREE.TorusGeometry(0.085, 0.022, 12, 28), gold, [s * 0.265, 0.5, 0], null, 0.004);
+  const tc = document.createElement('canvas'); tc.width = 256; tc.height = 64; const x = tc.getContext('2d'); x.fillStyle = '#e8c35a'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#2a2420'; x.font = 'bold 44px Georgia'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('No. 1', 128, 34);
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.055), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(tc), roughness: 0.5 })); pl.material.map.colorSpace = THREE.SRGBColorSpace; pl.position.set(0, -0.055, 0.186); g.add(pl);
+  objs.trophy = g;
+}
+{ // the balloon dog: what is left of the party
+  const g = new THREE.Group(), red = M(0xd3202c, { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.12 }), cap = (r, l, pos, rot) => add(g, new THREE.CapsuleGeometry(r, l, 10, 24), red, pos, rot, 0.004, 10), knot = pos => add(g, new THREE.SphereGeometry(0.02, 10, 8), red, pos, null, 0);
+  cap(0.075, 0.26, [0, 0.33, 0], [0, 0, Math.PI / 2]);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cap(0.058, 0.17, [sx * 0.17, 0.15, sz * 0.07], [sz * 0.22, 0, -sx * 0.1]);
+  cap(0.06, 0.16, [0.22, 0.47, 0], [0, 0, -0.35]); cap(0.062, 0.13, [0.32, 0.6, 0], [0, 0, Math.PI / 2 + 0.2]);
+  for (const sz of [-1, 1]) cap(0.05, 0.11, [0.23, 0.72, sz * 0.055], [sz * 0.35, 0, 0.25]);
+  cap(0.045, 0.15, [-0.24, 0.46, 0], [0, 0, 0.5]); knot([0.455, 0.585, 0]); knot([-0.3, 0.57, 0]);
+  objs.dog = g;
+}
+{ // the mug
+  const g = new THREE.Group(), tc = document.createElement('canvas'); tc.width = 1024; tc.height = 256; const x = tc.getContext('2d'); x.fillStyle = '#efece4'; x.fillRect(0, 0, 1024, 256);
+  x.fillStyle = '#b3202a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 120px Georgia'; x.fillText('#1', 256, 100); x.font = 'bold 54px Georgia'; x.fillStyle = '#1b1b1b'; x.fillText('FOUNDER', 256, 196);
+  const tex = new THREE.CanvasTexture(tc); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.offset.x = 0.25;
+  const body = add(g, new THREE.CylinderGeometry(0.16, 0.145, 0.32, 64, 12, true), new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.3, clearcoat: 0.6, side: THREE.DoubleSide }), [0, 0.16, 0], null, 0.009, 9);
+  add(g, new THREE.CircleGeometry(0.146, 40), M(0xe6e2d8, { roughness: 0.4 }), [0, 0.003, 0], [Math.PI / 2, 0, 0], 0); g.children[1].material.side = THREE.DoubleSide;
+  add(g, new THREE.CircleGeometry(0.15, 40), M(0x1c0f08, { roughness: 0.15 }), [0, 0.26, 0], [-Math.PI / 2, 0, 0], 0);
+  add(g, new THREE.TorusGeometry(0.085, 0.024, 12, 28, Math.PI * 1.2), M(0xefece4, { roughness: 0.3, clearcoat: 0.6 }), [0.15, 0.16, 0], [0, 0, -Math.PI * 0.6], 0.003);
+  objs.mug = g;
+}
+const draco = new DRACOLoader(); draco.setDecoderPath('/samuelling/scultera/vendor/addons/libs/draco/gltf/'); const ld = new GLTFLoader(); ld.setDRACOLoader(draco);
+const gk = await new Promise((res, rej) => ld.load('/samuelling/scultera/models/final.glb', res, undefined, rej)); objs.gecko = gk.scene;
+for (const k in objs) { objs[k].visible = false; const piv = new THREE.Group(); piv.add(objs[k]); S.add(piv); objs[k].userData.piv = piv; }
+window.shot = o => {
+  const w = o.w || 512, h = o.h || 512; R.setPixelRatio(1); R.setSize(w, h, false); C.aspect = w / h; C.updateProjectionMatrix();
+  for (const k in objs) objs[k].visible = k === o.obj; const ob = objs[o.obj], piv = ob.userData.piv; piv.rotation.set(0, 0, 0); piv.updateMatrixWorld(true);
+  const bx = new THREE.Box3().setFromObject(ob), ctr = bx.getCenter(new THREE.Vector3()), rad = bx.getSize(new THREE.Vector3()).length() / 2;
+  ob.position.sub(ctr); piv.rotation.y = THREE.MathUtils.degToRad(o.yaw || 0); const p = THREE.MathUtils.degToRad(o.pitch || 0), d = rad / Math.sin(THREE.MathUtils.degToRad(10)) * (o.zoom || 1.04);
+  C.position.set(0, Math.sin(p) * d, Math.cos(p) * d); C.lookAt(0, 0, 0); R.render(S, C); ob.position.add(ctr); return cv.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

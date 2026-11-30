@@ -110,7 +110,7 @@ function rollSurface(b) {
 }
 function setRoom() {
   if (!wetSend || !F) return; const t = tinOf(floorIdx);
-  wetSend.gain.setTargetAtTime(F.oub ? 0.55 : t >= 8 && floorIdx !== 27 ? 0.32 : t >= 5 ? 0.12 : 0.03, AC.currentTime, 0.4);
+  wetSend.gain.setTargetAtTime(F.oub ? 0.55 : t >= 8 && !F.final ? 0.32 : t >= 5 ? 0.12 : 0.03, AC.currentTime, 0.4);
 }
 function tick(vel, pitch = 1) {
   if (!AC || muted) return;
@@ -195,7 +195,7 @@ function audioFrame(playing) {
   roll.lfo.frequency.setTargetAtTime(Math.min(40, 1.5 + topV / (TAU * BALL_R)), t, 0.05);
   if (!drone) { drone = AC.createGain(); drone.gain.value = 0; drone.connect(master); for (const f of [55, 57.6, 82.1]) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(drone); o.start(); }
     wind = AC.createGain(); wind.gain.value = 0; const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.6; n.connect(f); f.connect(wind); wind.connect(master); n.start(); }
-  const deep = playing && state !== 'title' && tinOf(floorIdx) >= 8 && floorIdx !== 27;
+  const deep = playing && state !== 'title' && tinOf(floorIdx) >= 8 && !F.final;
   drone.gain.setTargetAtTime(deep ? 0.05 : 0, t, 0.8); wind.gain.setTargetAtTime(playing && amb === 'wind' ? (abyss && abyss.phase === 'fall' ? 0.16 : 0.05) + 0.03 * Math.sin(clock * 1.8) : 0, t, 0.3);
   if (playing && amb === 'drip' && t > nextDrip) { nextDrip = t + 1.8 + Math.random() * 4.5; sfxDrip(); }
   if (muted || music.rot == null || state === 'title' || !playing) return;

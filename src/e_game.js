@@ -5,7 +5,7 @@ let drawMs = 0, tinTimer = 0, runTimer = 0, timerOn = false, drops = 0, runDrops
 
 function holeOpen(h, t) { const b = h.blink; if (!b) return 1; const ph = ((t / b.p + b.ph) % 1 + 1) % 1; return ph < b.open ? smooth(Math.min(ph, b.open - ph) / 0.07) : 0; }
 function deckH(d, t) { return d.H * clamp(Math.min(t, d.len - t) / d.rl, 0, 1); }
-function camFor(G, p) { return G.shape !== 'rect' ? { x: 0, y: 0 } : { x: clamp(p.x, -(G.ww - G.w) / 2, (G.ww - G.w) / 2), y: clamp(p.y, -(G.wh - G.h) / 2, (G.wh - G.h) / 2) }; }
+function camFor(G, p) { return G.cube ? { x: p.x, y: 0 } : G.shape !== 'rect' ? { x: 0, y: 0 } : { x: clamp(p.x, -(G.ww - G.w) / 2, (G.ww - G.w) / 2), y: clamp(p.y, -(G.wh - G.h) / 2, (G.wh - G.h) / 2) }; }
 function mkBall(x, y, o) { return Object.assign({ x, y, vx: 0, vy: 0, sx: x, sy: y, state: 'spawn', t: 0, lastHit: 0, z: 0, h: 0, deck: null, lock: null }, o); }
 
 function updHUD() {
@@ -88,7 +88,8 @@ function collideRotors(b) {
 function bounds(b) {
   if (F.shape === 'round') { const lim = F.R - BALL_R, d = Math.hypot(b.x, b.y); if (d > lim) { const nx = -b.x / d, ny = -b.y / d; b.x = -nx * lim; b.y = -ny * lim; return resolve(b, nx, ny); } return 0; }
   let imp = 0; const hx = F.ww / 2 - BALL_R, hy = F.wh / 2 - BALL_R;
-  if (b.x < -hx) { b.x = -hx; imp = Math.max(imp, resolve(b, 1, 0)); } if (b.x > hx) { b.x = hx; imp = Math.max(imp, resolve(b, -1, 0)); }
+  if (F.cube) { if (b.x > F.ww / 2) b.x -= F.ww; else if (b.x < -F.ww / 2) b.x += F.ww; }   // round the back and out the other side
+  else if (b.x < -hx) { b.x = -hx; imp = Math.max(imp, resolve(b, 1, 0)); } else if (b.x > hx) { b.x = hx; imp = Math.max(imp, resolve(b, -1, 0)); }
   if (b.y < -hy) { b.y = -hy; imp = Math.max(imp, resolve(b, 0, 1)); } if (b.y > hy) { b.y = hy; imp = Math.max(imp, resolve(b, 0, -1)); }
   return imp;
 }
@@ -129,7 +130,8 @@ function physics(dt) {
       const c = F.cup0;
       if (c && F.cupState < 2 && !b.kind) { const dx = c.x - b.x, dy = c.y - b.y, dist = Math.hypot(dx, dy); if (dist < c.r) { if (dist > 1e-3) { const f = c.k * G * (dist / c.r); ax += dx / dist * f; ay += dy / dist * f; } damp += 4; const st = dist < c.r * 0.8; if (st && !b.seated) tick(110, 0.7); b.seated = st; } else b.seated = false; }
       for (const h of F.holes) { if (h.cover && !h.cover.gone) continue; const o = holeOpen(h, ft); if (o < 0.6) continue; const dx = h.x - b.x, dy = h.y - b.y, dist = Math.hypot(dx, dy), lip = h.r + 5; if (dist < lip && dist > 1e-3) { const f = 0.12 * G * (1 - dist / lip); ax += dx / dist * f; ay += dy / dist * f; } }
-      if (F.exit) { const h = F.exit, dx = h.x - b.x, dy = h.y - b.y, dist = Math.hypot(dx, dy), lip = h.r + 5; if (dist < lip && dist > 1e-3) { const f = 0.12 * G * (1 - dist / lip); ax += dx / dist * f; ay += dy / dist * f; } }
+      if (F.mods.dome) { ax += G * F.mods.dome * b.x / F.R; ay += G * F.mods.dome * b.y / F.R; }
+      if (F.exit && holeOpen(F.exit, ft) > 0.6) { const h = F.exit, dx = h.x - b.x, dy = h.y - b.y, dist = Math.hypot(dx, dy), lip = h.r + 5; if (dist < lip && dist > 1e-3) { const f = 0.12 * G * (1 - dist / lip); ax += dx / dist * f; ay += dy / dist * f; } }
       let on = null; for (const s of F.sheets) { if (s.gone) continue; const dx = b.x - s.x, dy = b.y - s.y, c2 = Math.cos(-s.rot), s2 = Math.sin(-s.rot); if (Math.abs(dx * c2 - dy * s2) < s.w / 2 && Math.abs(dx * s2 + dy * c2) < s.h / 2) { on = s; break; } }
       if (on && !b.onSheet && !b.kind) showSheet(on);
       if (on) damp += 1.1; if (on && !b.onSheet && !b.kind && Math.hypot(b.vx, b.vy) > 40) sfxRustle(); b.onSheet = on;
@@ -157,7 +159,7 @@ function physics(dt) {
     let gone = false;
     for (const h of F.holes) { const o = holeOpen(h, ft); if (o > 0.6 && Math.hypot(h.x - b.x, h.y - b.y) < h.r * o - 1.2) { dropBall(b, h, false); gone = true; break; } }
     if (gone) continue;
-    if (F.exit && Math.hypot(F.exit.x - b.x, F.exit.y - b.y) < F.exit.r - 1.2) { dropBall(b, F.exit, !b.kind); continue; }
+    if (F.exit && holeOpen(F.exit, ft) > 0.6 && Math.hypot(F.exit.x - b.x, F.exit.y - b.y) < F.exit.r * holeOpen(F.exit, ft) - 1.2) { dropBall(b, F.exit, !b.kind); continue; }
     if (F.pit) { const p = F.pads.find(q => b.x > q.x0 && b.x < q.x1 && b.y > q.y0 && b.y < q.y1); if (!p) { dropBall(b, { x: b.x, y: b.y, r: 11 }, false); continue; } if (!b.kind) { b.sx = p.sp[0]; b.sy = p.sp[1]; } }
     if (F.killY && b.y > F.killY) { b.state = 'gone'; b.t = 0; if (!b.kind) { drops++; runDrops++; updHUD(); sfxDrop(false); if (Math.random() < 0.5) toast('“The date slipped. That’s a learning.”', 2200); } continue; }
     if (b.kind) continue;
@@ -246,7 +248,7 @@ function abyssPhysics(dt) {
 let introT = 0, chatterAt = 0;
 function say(list) { toast('“' + list[(Math.random() * list.length) | 0] + '”', 2600); }
 // in his last quarter he won't stop talking
-function chatter() { if (floorIdx >= 20 && floorIdx <= 26 && state === 'play' && !desc && clock > chatterAt) { chatterAt = clock + 13 + Math.random() * 8; say(DEEP_QUIPS); } }
+function chatter() { if (tinOf(floorIdx) === 8 && state === 'play' && !desc && clock > chatterAt) { chatterAt = clock + 13 + Math.random() * 8; say(DEEP_QUIPS); } }
 const MURMUR = JARGON.concat(['my AI is my team', 'we got deliverables', 'one more floor', 'more power', 'ship it', 'it has a point', 'it is important', 'it can do things', 'synergy', 'scale', 'my platform', 'my vision', 'leverage', 'circle back', 'unicorn']);
 function crowdBall(x, y, st) { const rust = Math.random() < 0.3; return mkBall(x, y, { kind: rust ? 'rust' : 'crowd', state: st || 'roll', drag: Math.random() * 0.6 }); }
 function startOubliette() {
@@ -292,7 +294,7 @@ function frame(now) {
     if (F.cam3 && pb) cam3T = ((pb.state === 'fall' && pb.hole === F.exit) || pb.state === 'hidden') ? 0 : F.t > 0.9 ? 1 : 0;
     if (pb && F.shifts.length && (pb.state === 'fall' && pb.hole === F.exit)) cam3T = 0;
     const rate = pb && pb.state === 'fall' && pb.hole === F.exit ? 3.2 : 0.8; cam3 = clamp(cam3 + clamp(cam3T - cam3, -dt * rate, dt * rate), 0, 1);
-    if (pb) { const v = ballView(pb) || pb, c = camFor(F, v), f = 1 - Math.exp(-dt * 7); cam.x += (c.x - cam.x) * f; cam.y += (c.y - cam.y) * f; }
+    if (pb) { const v = ballView(pb) || pb, c = camFor(F, v), f = 1 - Math.exp(-dt * 7); let dx = c.x - cam.x; if (F.cube) dx -= F.ww * Math.round(dx / F.ww); cam.x += dx * f; cam.y += (c.y - cam.y) * f; }
     if (timerOn && state === 'play') { tinTimer += dt; runTimer += dt; }
   }
   reflBoost = Math.max(0, reflBoost - dt * 0.8);
