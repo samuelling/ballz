@@ -13,7 +13,7 @@ function updHUD() {
   $('#drops').textContent = drops ? (tinOf(floorIdx) >= 8 ? 'learnings: ' : '↓ ') + drops : '';
 }
 function enterFloor(i) {
-  floorIdx = i; F = floorAt(i); resetFloor(F); F.cupState = 0; desc = null; stamp = null; cupHold = 0; theta = 0; oub = null; acc = 0;
+  floorIdx = i; F = floorAt(i); resetFloor(F); F.cupState = 0; desc = null; stamp = null; cupHold = 0; theta = 0; oub = null; acc = 0; abyss = F.abyss ? { z: 0, v: 0, t: 0, phase: 'fall', flash: 0, chomp: 0 } : null;
   balls = [mkBall(F.start.x, F.start.y)];
   for (const j of F.jugs) balls.push(mkBall(j.x, j.y, { kind: 'jug', col: j.col, rust: j.rust }));
   cam3 = 0; cam3T = 0; const c = camFor(F, F.start); cam.x = c.x; cam.y = c.y;
@@ -28,12 +28,12 @@ function restartTin() { loadTin(Math.min(tinOf(floorIdx), TINS.length - 2)); if 
 
 function startDescent(b) {
   if (!VN) VN = prep(floorAt(floorIdx + 1));
-  desc = { u: 0, dur: F.final ? 5.2 : 0.9, x: F.exit.x, y: F.exit.y, ball: b }; sfxWhoosh(desc.dur);
+  desc = { u: 0, dur: F.final ? 1.5 : 0.9, x: F.exit.x, y: F.exit.y, ball: b }; sfxWhoosh(desc.dur);
 }
 function finishDescent() {
   V = VN; VN = null; enterFloor(floorIdx + 1);
   const n = floorAt(floorIdx + 1); if (n) setTimeout(() => { if (!VN && floorAt(floorIdx + 1) === n) VN = prep(n); }, 80);
-  setTimeout(() => { F.oub ? sfxThud(1.4) : tick(520, 0.55); haptic(0); }, 300);
+  setTimeout(() => { if (F.abyss) return; F.oub ? sfxThud(1.4) : tick(520, 0.55); haptic(0); }, 300);
 }
 
 // ---------- physics ----------
@@ -101,6 +101,7 @@ function dropBall(b, h, isExit) {
   }
 }
 function physics(dt) {
+  if (abyss) return abyssPhysics(dt);
   const G = GSET[sens], now = performance.now(), ft = (F.t += dt), mode3 = cam3T > 0.5;
   for (const r of F.rotors) r.ang += r.w * dt;
   for (const p of F.plates) if (!p.on) for (const b of balls) if (b.state === 'roll' && !b.z && Math.hypot(b.x - p.x, b.y - p.y) < p.r) { p.on = true; sfxClank(); }
@@ -198,6 +199,49 @@ function updStamp(dt) {
   if (stamp.t >= stamp.dur) { stamp = null; stampGlow = 0; }
 }
 
+// ---------- the deep dive ----------
+let abyss = null;
+const BITES = ['Play to win!', 'Winners only.', 'What’s the point of you?', 'Mine.', 'That’s a KPI.', 'Are you even trying to win?', 'Stop playing. Start winning.'];
+function clownAt(c, dz) { const rho = c.mid ? 0 : lerp(c.rho, F.R * 0.97, smooth(dz / 650)); return [rho * Math.cos(c.a), rho * Math.sin(c.a)]; }
+function abyssPhysics(dt) {
+  const A = abyss, b = player(), G = GSET[sens], now = performance.now(); F.t += dt; A.t += dt; A.flash = Math.max(0, A.flash - dt * 2.5);
+  if (!b) return; if (!timerOn && state === 'play') timerOn = true;
+  if (b.state === 'spawn') { b.t += dt / 0.35; if (b.t >= 1) { b.state = 'roll'; b.t = 0; } }
+  else if (b.state === 'fall') { b.t += dt / 0.4; if (b.t >= 1) { b.state = 'hidden'; startDescent(b); } return; }
+  else if (b.state !== 'roll') return;
+  if (A.phase === 'fall') {
+    // adrift in the air: tilt pushes, drag holds
+    let ax = G * tilt.x * 0.5, ay = G * tilt.y * 0.5; const left = ABY.end - A.z, r = Math.hypot(b.x, b.y);
+    if (left < 320 && r < 105) { const f = 600 * (1 - left / 320); if (r > 1) { ax += b.x / r * f; ay += b.y / r * f; } else ax += f; }   // the funnel's mouth draws you to its rim
+    b.vx += ax * dt; b.vy += ay * dt; const d = Math.exp(-2.2 * dt); b.vx *= d; b.vy *= d; b.x += b.vx * dt; b.y += b.vy * dt;
+    const imp = bounds(b); if (imp > 60 && now - b.lastHit > 60) { b.lastHit = now; tick(imp, 0.7); }
+    const z0 = A.z; A.v = Math.min(ABY.v, A.v + 60 * dt); A.z += A.v * dt; let near = 1e9;
+    for (const c of F.clowns) {
+      if (c.fed) continue; const dz = c.z - A.z; if (dz > 0 && dz < near) near = dz;
+      if (c.z > z0 && c.z <= A.z) {
+        const [x, y] = clownAt(c, 0), dx = b.x - x, dy = b.y - y, dd = Math.hypot(dx, dy) || 1;
+        if (dd < c.r + 4) {   // bitten: spat back up the shaft. he has had his fill of you.
+          c.fed = true; A.z -= 170; A.v = -40; b.vx += dx / dd * 320; b.vy += dy / dd * 320; A.flash = 1; drops++; runDrops++; updHUD();
+          sfxHonk(0.5); sfxThud(0.8); haptic(0); toast('“' + BITES[(Math.random() * BITES.length) | 0] + '”', 2000); break;
+        }
+      }
+    }
+    if (near < 300 && A.t > A.chomp) { A.chomp = A.t + 0.2; sfxChomp(1 - near / 300); }
+    if (A.z >= ABY.end) {
+      A.phase = 'funnel'; A.r = clamp(Math.hypot(b.x, b.y), 70, 158); A.th = Math.atan2(b.y, b.x); sfxThud(1.2); sfxClank(0.5); haptic(0);
+      $('#lvlNo').textContent = 'Top of funnel'; $('#lvlName').textContent = 'The Funnel'; toast('“Welcome to the funnel. Everything converts.”', 3400);
+    }
+  } else {
+    // the funnel: around and around, always inward. you can lean against it. it does not matter.
+    theta += 0.3 * dt; const cs = Math.cos(-theta), sn = Math.sin(-theta), gx = tilt.x * cs - tilt.y * sn, gy = tilt.x * sn + tilt.y * cs;
+    const rad = clamp(gx * Math.cos(A.th) + gy * Math.sin(A.th), -0.4, 0.4), u = 1 - A.r / 160, vt = 150 + 190 * u;
+    A.r = Math.min(160, A.r + (-(9 + 22 * u) + rad * 20) * dt); A.th += vt / Math.max(A.r, 14) * dt;
+    b.x = A.r * Math.cos(A.th); b.y = A.r * Math.sin(A.th); b.vx = -Math.sin(A.th) * vt; b.vy = Math.cos(A.th) * vt;
+    if (!A.said && A.r < 70) { A.said = 1; toast('“This is the point. This is the whole point.”', 3200); }
+    if (A.r < F.exit.r - 2) dropBall(b, F.exit, true);
+  }
+}
+
 // ---------- the oubliette ----------
 let introT = 0, chatterAt = 0;
 function say(list) { toast('“' + list[(Math.random() * list.length) | 0] + '”', 2600); }
@@ -209,7 +253,7 @@ function startOubliette() {
   visits++; store.set('visits', visits); const r = mulberry32(visits * 31 + 5);
   oub = { t: 0, light: 1, peek: 0, sheets: [], next: 38, nose: false, said: 0, ended: false, lines: [
     { s: 'this is not a game.', at: 5, x: -18, y: -66, z: 8, r: -0.08 }, { s: 'it has a point.', at: 11, x: 30, y: -34, z: 7.5, r: 0.06 }, { s: 'it is important.', at: 17, x: -30, y: 50, z: 7.5, r: -0.04 },
-    { s: 'it can do things.', at: 23, x: 22, y: 78, z: 7.5, r: 0.07 }, { s: 'play is for kids.', at: 30, x: 0, y: -94, z: 6.5, r: 0.02 }] };
+    { s: 'it can do things.', at: 23, x: 22, y: 78, z: 7.5, r: 0.07 }, { s: 'play is for kids.', at: 30, x: 0, y: -94, z: 6.5, r: 0.02 }, { s: 'i won. i won. i won.', at: 36, x: 8, y: 12, z: 6.5, r: -0.03 }] };
   // everyone who came down before you. you are about to be one of them.
   const n = 34 + Math.min(visits - 1, 10) * 3;
   for (let i = 0, tries = 0; i < n && tries < 4000; tries++) { const a = r() * TAU, d = 24 + Math.sqrt(r()) * 84, x = d * Math.cos(a), y = d * Math.sin(a); if (balls.some(b => Math.hypot(b.x - x, b.y - y) < 17)) continue; balls.push(crowdBall(x, y)); i++; }

@@ -55,7 +55,7 @@ function buildBody(G, k) {
   if (round) { circlePath(c, 0, 0, RO - 1); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.2; c.stroke(); circlePath(c, 0, 0, G.R + 5); c.fillStyle = st.inner; c.fill(); circlePath(c, 0, 0, G.R + 5); c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 0.8; c.stroke(); }
   else { rrPath(c, x0 + 1, y0 + 1, bw - 2, bh - 2, 15); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 1.2; c.stroke(); rrPath(c, -G.w / 2 - 4, -G.h / 2 - 4, G.w + 8, G.h + 8, 4); c.fillStyle = st.inner; c.fill(); }
   // depth notches: one per floor of this tin, the current one lit. downstairs, there is always one more.
-  const t = tinOf(G.idx), j = G.idx - TINS[t][1], n = t === 8 ? j + 2 : t === 9 ? 3 : t === 10 ? 0 : TINS[t][2];
+  const t = tinOf(G.idx), j = G.idx - TINS[t][1], n = t === 8 ? j + 2 : t === 9 ? 3 : t >= 10 ? 0 : TINS[t][2];
   if (n > 1) for (let i = 0; i < n; i++) {
     let x, y; if (round) { const a = -Math.PI / 4 - (i - (n - 1) / 2) * 0.075; x = (G.R + RIM / 2 + 1) * Math.cos(a); y = (G.R + RIM / 2 + 1) * Math.sin(a); } else { x = G.w / 2 + FRAME / 2; y = -G.h / 2 + 30 + i * 12; }
     circlePath(c, x, y, 3); c.fillStyle = i === j ? '#ffd77a' : 'rgba(20,16,12,.55)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.6; c.stroke();
@@ -110,7 +110,7 @@ function prep(G) {
     c3.strokeStyle = th.wall; c3.globalAlpha = 0.55; c3.lineWidth = G.wallT * 0.7; c3.setLineDash([5, 5]); for (const p of G.walls2) { c3.beginPath(); p.forEach(([x, y], i) => i ? c3.lineTo(x, y) : c3.moveTo(x, y)); c3.stroke(); }
     c.save(); c.lineCap = 'round'; c.strokeStyle = G.col3; c.globalAlpha = 0.6; c.lineWidth = G.wallT * 0.7; c.setLineDash([5, 5]); for (const p of G.walls3) { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } c.restore();
   }
-  if (G.idx > 0 && !G.oub) { circlePath(c, G.start.x, G.start.y, 10.5); c.setLineDash([1.6, 2.6]); c.lineWidth = 1; c.strokeStyle = G.theme.paper < '#8' ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.4)'; c.stroke(); c.setLineDash([]); }
+  if (G.idx > 0 && !G.oub && !G.abyss) { circlePath(c, G.start.x, G.start.y, 10.5); c.setLineDash([1.6, 2.6]); c.lineWidth = 1; c.strokeStyle = G.theme.paper < '#8' ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.4)'; c.stroke(); c.setLineDash([]); }
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = (2 + G.wallH * 0.35) * tk; c.shadowOffsetX = (1 + G.wallH * 0.12) * tk; c.shadowOffsetY = (1.6 + G.wallH * 0.2) * tk;
   c.strokeStyle = th.lo; c.lineWidth = G.wallT; c.stroke(wp); for (const p of G.pegs) { circlePath(c, p.x, p.y, p.r); c.fillStyle = th.lo; c.fill(); } c.restore();
   if (!G.pit) { c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 12 * tk; c.shadowOffsetX = 2 * tk; c.shadowOffsetY = 4 * tk; c.strokeStyle = '#000'; c.lineWidth = 24; if (G.shape === 'round') { circlePath(c, 0, 0, G.R + 12); c.stroke(); } else c.strokeRect(-G.ww / 2 - 12, -G.wh / 2 - 12, G.ww + 24, G.wh + 24); c.restore(); }
@@ -262,6 +262,7 @@ function draw() {
   vpx = -tbx * VANISH * k; vpy = -tby * VANISH * k;
   ctx.drawImage(V.body, 0, 0);
   ctx.save(); ctx.translate(ox, oy); clipFace(F, k);
+  if (abyss && abyss.phase === 'fall') { drawAbyss(k); glass(k); ctx.restore(); drawStamp(); return; }
   if (cam3 > 0.002) { draw3D(k); glass(k); drawReflection(k); ctx.restore(); drawStamp(); return; }
   ctx.save(); ctx.rotate(theta); ctx.translate(-cam.x * k, -cam.y * k);
   if (F.pit) { ctx.fillStyle = '#050505'; ctx.fillRect(-V.fw * 2, -V.fh * 2, 4 * V.fw, 4 * V.fh); if (VN) { ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(-tilt.x * 70 * k, -tilt.y * 70 * k); const q = 0.5 * k / VN.k; ctx.scale(q, q); img(VN, VN.base); img(VN, VN.top); ctx.restore(); } U(c => { for (const p of F.pads) { c.fillStyle = '#16171a'; c.fillRect(p.x0 + 3, p.y0 + 5, p.x1 - p.x0, p.y1 - p.y0); } }); }
@@ -285,7 +286,7 @@ function drawDescent(ox, oy) {
   const A = xb < 0.5, v = A ? V : VN, k = v.k;
   ctx.save(); ctx.translate(ox, oy); clipFace(v.F, k); ctx.fillStyle = '#000'; ctx.fillRect(-v.fw, -v.fh, 2 * v.fw, 2 * v.fh);
   if (a < 1) { ctx.save(); ctx.translate(-cam.x * V.k, -cam.y * V.k); ctx.globalAlpha = 1 - smooth((a - 0.45) / 0.55); flat(V, desc.x * V.k, desc.y * V.k, 1 + 3 * a * a); ctx.restore(); }
-  else if (b > 0 && !A) { const e = smooth(b), s = VN.F.start, cn = camFor(VN.F, s); ctx.save(); ctx.translate(-cn.x * k, -cn.y * k); ctx.globalAlpha = e; flat(VN, s.x * k, s.y * k, 0.8 + 0.2 * e); ctx.restore(); }
+  else if (b > 0 && !A && !VN.F.abyss) { const e = smooth(b), s = VN.F.start, cn = camFor(VN.F, s); ctx.save(); ctx.translate(-cn.x * k, -cn.y * k); ctx.globalAlpha = e; flat(VN, s.x * k, s.y * k, 0.8 + 0.2 * e); ctx.restore(); }
   if (D > 2 && a >= 1 && b <= 0) { ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1.5 * k; for (let i = 0; i < 26; i++) { const t = i * 2.399, r0 = ((u * (1.2 + (i % 5) * 0.3) + i * 0.13) % 1), r = (20 + r0 * 240) * k; ctx.beginPath(); ctx.moveTo(Math.cos(t) * r, Math.sin(t) * r); ctx.lineTo(Math.cos(t) * r * 1.18, Math.sin(t) * r * 1.18); ctx.stroke(); } }
   glass(k); ctx.restore();
 }
@@ -337,4 +338,45 @@ function draw3D(k) {
   }
   if (m > 0.05) { const g = ctx.createLinearGradient(0, -hh, 0, hh * 0.2); g.addColorStop(0, `rgba(0,0,0,${0.85 * m})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(-hw, -hh, 2 * hw, hh * 1.2); }
   if (F.mods.dark) { const p = proj(pv.x, pv.y, BALL_R), d = F.mods.dark * k * lerp(1, 2.4, m) * (1 + 0.03 * Math.sin(clock * 13)), g = ctx.createRadialGradient(p[0], p[1], d * 0.3, p[0], p[1], d); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); ctx.fillStyle = g; ctx.fillRect(-hw, -hh, 2 * hw, 2 * hh); }
+}
+
+// ---------- looking down the shaft ----------
+// Everything below the ball is drawn at scale f/(f+dz) about a vanishing point that leans with the tilt.
+function drawAbyss(k) {
+  const A = abyss, c = ctx, R = F.R, S = dz => ABY.f / (ABY.f + dz), px = -tilt.x * 30, py = -tilt.y * 30, tm = txtMin; txtMin = 0;
+  const P = (x, y, s) => [x * s + px * (1 - s), y * s + py * (1 - s)], sp = ABY.sp, n0 = Math.ceil(A.z / sp), nEnd = Math.floor((ABY.end - 1) / sp), n1 = Math.min(n0 + 13, nEnd);
+  const band = (n, s) => { const v = (n & 1 ? 96 : 76) * Math.pow(Math.min(1, s), 1.1); return `rgb(${v * 1.06 | 0},${v * 0.95 | 0},${v * 0.9 | 0})`; };
+  c.save(); c.scale(k, k); c.lineCap = 'round';
+  for (let n = n0 - 1; n <= n1; n++) {
+    const s = S(n * sp - A.z), s2 = S(Math.min((n + 1) * sp, ABY.end) - A.z), [x, y] = P(0, 0, s);
+    circlePath(c, x, y, R * s + 1); c.fillStyle = band(n, s); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1.8 * Math.min(1.2, s); c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,.38)'; c.lineWidth = 1.2 * Math.min(1.2, s); c.beginPath();
+    for (let j = 0; j < 12; j++) { const t = j * TAU / 12 + (n & 1) * TAU / 24, [x1, y1] = P(R * Math.cos(t), R * Math.sin(t), s), [x2, y2] = P(R * Math.cos(t), R * Math.sin(t), s2); c.moveTo(x1, y1); c.lineTo(x2, y2); }
+    c.stroke();
+    const th = R * (Math.min(s, 1.25) - s2);
+    if (!(n & 1) && th > 9 && s < 1.25) { const sm = (Math.min(s, 1.25) + s2) / 2, [mx, my] = P(0, 0, sm); c.save(); c.translate(mx, my); arcText(c, n * sp > ABY.end - 760 ? 'PURPOSE' : WALLW[(n >> 1) % WALLW.length], R * sm, n * 2.4, th * 0.46, `rgba(232,179,60,${0.55 * Math.min(1, s)})`, th * 0.06); c.restore(); }
+  }
+  c.restore();
+  // the bottom: fog, until the funnel comes into view
+  const se = S(ABY.end - A.z);
+  if (n1 === nEnd) { const [fx, fy] = P(0, 0, se); c.save(); c.translate(fx * k, fy * k); c.scale(se, se); img(V, V.base); c.restore(); }
+  else { const sf = S((n1 + 1) * sp - A.z), [fx, fy] = P(0, 0, sf); circlePath(c, fx * k, fy * k, R * sf * k); c.fillStyle = '#040303'; c.fill(); }
+  c.save(); c.scale(k, k); c.lineCap = 'round';
+  const list = F.clowns.filter(q => !q.fed).map(q => [q, q.z - A.z]).filter(e => e[1] > -70 && e[1] < 1000).sort((a, b2) => b2[1] - a[1]);
+  for (const [q, dz] of list) {
+    const s = S(dz), [hx, hy] = clownAt(q, Math.max(0, dz)), [x, y] = P(hx, hy, s);
+    c.globalAlpha = dz < 0 ? Math.max(0, 1 + dz / 70) : Math.min(1, 0.3 + s * 1.1);
+    if (!q.mid) { const [wx, wy] = P(R * Math.cos(q.a), R * Math.sin(q.a), s); c.strokeStyle = '#241a2b'; c.lineWidth = 22 * s; c.beginPath(); c.moveTo(wx, wy); c.lineTo(x, y); c.stroke(); c.strokeStyle = '#a3202a'; c.lineWidth = 5 * s; c.stroke(); }
+    c.save(); c.translate(x, y); c.rotate(q.mid ? 0 : q.a - Math.PI / 2); founder(c, 0, 0, 46 * s, 1, clock + q.z, { body: false, gnash: 0.1 + 0.9 * Math.abs(Math.sin(clock * 9 + q.z)) }); c.restore();
+  }
+  c.globalAlpha = 1; c.setLineDash([4, 5]); c.lineWidth = 1.6;
+  for (const [q, dz] of list) if (dz > 0 && dz < 330) { const [x, y] = clownAt(q, 0); c.strokeStyle = `rgba(255,80,70,${0.75 * (1 - dz / 330)})`; circlePath(c, x, y, q.r); c.stroke(); }
+  c.setLineDash([]); c.restore();
+  const b = player(), v = b && ballView(b);
+  if (v) { const sp2 = sprite(k, 'steel'), h = sp2.width / 2; c.save(); c.globalAlpha = v.a; c.translate(v.x * k, v.y * k); c.rotate(clock * 5); c.scale(1.15 * v.s, 1.15 * v.s); c.drawImage(sp2, -h, -h); c.restore(); }
+  c.save(); c.scale(k, k); c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1.2; c.beginPath();
+  for (let i = 0; i < 22; i++) { const t = i * 2.399, u = (clock * (0.9 + (i % 5) * 0.22) + i * 0.137) % 1, r = (0.15 + u * u) * R; c.moveTo(Math.cos(t) * r, Math.sin(t) * r); c.lineTo(Math.cos(t) * r * 1.14, Math.sin(t) * r * 1.14); }
+  c.stroke();
+  if (A.flash > 0) { c.fillStyle = `rgba(200,20,30,${0.45 * A.flash})`; c.fillRect(-R - 20, -R - 20, 2 * R + 40, 2 * R + 40); }
+  c.restore(); txtMin = tm;
 }

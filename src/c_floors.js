@@ -371,6 +371,42 @@ function promptFloor() {
   });
 }
 
+// --- the deep dive: no floor at all. you fall, they come out of the walls, and at the bottom is the funnel. ---
+// (After James Carse's Finite and Infinite Games: every tin so far was a game you could win, and winning ended it.
+//  This is where winning leads.)
+const ABY = { end: 2400, f: 260, v: 80, sp: 110 };
+const WALLW = ['PLAY TO WIN', 'WINNER', 'SOLVED!', 'KEEP SCORE', 'WHAT IS IT FOR?', 'FINISH', 'TITLES', 'THE POINT', 'DELIVER', 'No. 1', 'IT MUST DO SOMETHING', 'WIN', 'BE DONE'];
+function spiralText(c, str, r0, r1, a0, pitch, s0, s1, color, font) {
+  let r = r0, a = a0, i = 0; const chars = [...str]; c.save(); c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
+  while (r > r1) {
+    const ch = chars[i++ % chars.length], size = Math.max(lerp(s0, s1, (r0 - r) / (r0 - r1)), txtMin * 0.75); c.font = `${size}px ${font}`;
+    const da = (c.measureText(ch).width + size * 0.1) / r; a += da / 2; c.save(); c.translate(r * Math.cos(a), r * Math.sin(a)); c.rotate(a + Math.PI / 2); c.fillText(ch, 0, 0); c.restore(); a += da / 2; r -= pitch * da / TAU;
+  }
+  c.restore();
+}
+function abyssFloor() {
+  const rnd = mulberry32(2828), clowns = [];
+  for (let i = 0; i < 12; i++) {
+    const z = 430 + i * 150, a = rnd() * TAU, mid = i % 4 === 3;
+    clowns.push(mid ? { z, a: -Math.PI / 2, rho: 0, r: 36, mid } : { z, a, rho: 55 + rnd() * 60, r: 34 });
+    if (i >= 4 && !mid) clowns.push({ z: z + 30, a: a + Math.PI + (rnd() - 0.5) * 1.2, rho: 60 + rnd() * 55, r: 34 });
+    if (i >= 8) clowns.push({ z: z + 70, a: a + Math.PI / 2 + (rnd() - 0.5), rho: 70 + rnd() * 50, r: 34 });
+  }
+  return mk({
+    title: 'The Deep Dive', intro: 'Let’s do a deep dive.', body: 'stone', abyss: true, wallH: 0, amb: 'wind', clowns, start: { x: 0, y: 0 }, exit: { x: 0, y: 0, r: 13 }, theme: { paper: '#2a070c', ...STONEW },
+    // the floor texture is the funnel waiting at the bottom
+    decor(c) {
+      const g = c.createRadialGradient(0, 0, 8, 0, 0, 172); g.addColorStop(0, '#000'); g.addColorStop(0.22, '#2a070c'); g.addColorStop(1, '#8a1e2a'); c.fillStyle = g; c.fillRect(-B, -B, 2 * B, 2 * B);
+      PAT.hypno(c, 'rgba(0,0,0,.2)', 9, 0.03);
+      c.lineWidth = 1; for (const r of [150, 122, 96, 72, 50, 32]) { circlePath(c, 0, 0, r); c.strokeStyle = 'rgba(0,0,0,.4)'; c.stroke(); circlePath(c, 0.8, 1.2, r); c.strokeStyle = 'rgba(255,220,200,.10)'; c.stroke(); }
+      arcText(c, 'THE TUNNEL OF A PURPOSE-DRIVEN LIFE', 157, -Math.PI / 2, 8.5, '#f6e6c8', 1.6);
+      arcText(c, 'EVERYTHING CONVERTS', 157, Math.PI / 2, 8, 'rgba(246,230,200,.7)', 2);
+      spiralText(c, 'everything must have a point · everything must be for something · play to win · win to be done · ', 139, 36, -1.1, 23, 10, 7, 'rgba(246,230,200,.85)', MARKER);
+      arcText(c, 'THE POINT', 25, -Math.PI / 2, 6, '#e8b33c', 1);
+    }
+  });
+}
+
 const FLOORS = [
   () => ringFloor({ ...BULL1, exit: [0, 0] }),
   () => { const g = [90, -90, 90, -90, 90]; return ringFloor({ gaps: g, start: [0, 0], exit: [156, -90], spokes: [0, 1, 2, 3].map(i => { const ro = RINGS[i], ri = RINGS[i + 1]; return [g[i + 1] + laneOff(ri, (ro + ri) / 2), ri, ro]; }), palette: ['#1d3b33', '#e9dfc6', '#d79a2b', '#e9dfc6', '#1d3b33', '#c8432f'], labels: [['FLOOR  TWO', Math.PI / 2, 10, 2.5]] }); },
@@ -381,16 +417,18 @@ const FLOORS = [
   () => woodMaze(6, 9, 7, false, 0), () => woodMaze(8, 11, 21, true, 1),
   pinsFloor, carouselFloor, ringOneFloor, wireFloor, juggleFloor, mirrorFloor, paradigmFloor, wheelFloor, pivotFloor, founderFloor, elevatorFloor, circlingFloor,
   groundFloor, desksFloor, roadmapFloor, runwayFloor, grindFloor, dataRoomFloor, promptFloor,
-  () => ringFloor({ ...BULL1, stamp: 'SOLVED!', final: true }),
+  () => ringFloor({ ...BULL1, stamp: 'SOLVED!', stampSub: 'you win. game over.', final: true }),
+  abyssFloor,
   oublietteFloor
 ];
-const TINS = [['Bullseye', 0, 3], ['Night Owl', 3, 1], ['Undertow', 4, 2], ['Labyrinth', 6, 2], ['Lucky Pins', 8, 2], ['The Big Top', 10, 3], ['Fun House', 13, 4], ['The Founder', 17, 3], ['The Ground Floor', 20, 7], ['Bullseye', 27, 1], ['Oubliette', 28, 1]];
+const TINS = [['Bullseye', 0, 3], ['Night Owl', 3, 1], ['Undertow', 4, 2], ['Labyrinth', 6, 2], ['Lucky Pins', 8, 2], ['The Big Top', 10, 3], ['Fun House', 13, 4], ['The Founder', 17, 3], ['The Ground Floor', 20, 7], ['Bullseye', 27, 1], ['The Deep Dive', 28, 1], ['Oubliette', 29, 1]];
 const tinOf = i => { for (let t = TINS.length - 1; t >= 0; t--) if (i >= TINS[t][1]) return t; return 0; };
 const fcache = {};
 function floorAt(i) { if (i < 0 || i >= FLOORS.length) return null; if (!fcache[i]) { fcache[i] = FLOORS[i](); fcache[i].idx = i; } return fcache[i]; }
 function hudText(i) {
   const t = tinOf(i), j = i - TINS[t][1], n = TINS[t][2], F = floorAt(i);
-  if (t === 10) return ['Floor 30 of 29', 'Oubliette'];
+  if (t === 11) return ['Floor 31 of 30', 'Oubliette'];
+  if (t === 10) return ['There is no floor', F.title];
   if (t === 9) return ['No. 1 · Floor 1 of 3', 'Bullseye'];
   if (t === 8) return [`No. 9 · Floor ${j + 1} of ${j + 1}`, F.title];
   return [`No. ${t + 1}` + (n > 1 ? ` · Floor ${j + 1} of ${n}` : ''), t >= 4 ? F.title : TINS[t][0]];

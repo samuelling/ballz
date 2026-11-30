@@ -278,9 +278,9 @@ function founder(c, x, y, s, m, t = 0, o = {}) {
     c.beginPath(); c.moveTo(-44, 38); c.quadraticCurveTo(0, 38 + 36 * g, 44, 38); c.strokeStyle = '#2a0a0c'; c.lineWidth = 2; c.stroke(); c.globalAlpha = A0 * (1);
   }
   if (shark > 0) {
-    const W = 64, top = 28, bot = 30 + 76 * (0.8 + 0.2 * rabid), up = 40, gape = 10 + 6 * Math.sin(t * 2.3) * rabid;
+    const W = 64, top = 28, bot = 30 + 76 * (0.8 + 0.2 * rabid), up = 40, gape = 10 + 6 * Math.sin(t * 2.3) * rabid, jaw = o.gnash == null ? 1 : o.gnash;
     const T = u => [lerp(-W, W, u), top + (up - top) * 4 * u * (1 - u) * 0.5 - 6 * Math.sin(Math.PI * u) + 4 * Math.abs(u - 0.5)];
-    const L = u => [lerp(-W, W, u), top + (bot + gape - top) * Math.sin(Math.PI * u)];
+    const L = u => [lerp(-W, W, u), top + (bot + gape - top) * jaw * Math.sin(Math.PI * u)];
     c.globalAlpha = A0 * (shark); c.beginPath(); for (let i = 0; i <= 20; i++) { const [px, py] = T(i / 20); i ? c.lineTo(px, py) : c.moveTo(px, py); } for (let i = 20; i >= 0; i--) { const [px, py] = L(i / 20); c.lineTo(px, py); } c.closePath();
     c.fillStyle = K('#2a0507'); c.fill(); if (!sil) { c.strokeStyle = '#7a0f16'; c.lineWidth = 3; c.stroke(); }
     c.save(); c.clip(); c.fillStyle = sil ? 'rgba(255,255,255,.25)' : '#f8f4e6';

@@ -43,6 +43,7 @@ function resetFloor(F) {
   for (const s of F.sheets) s.gone = false;
   for (const p of F.pegs) p.hit = -9;
   if (F.chaser) { F.chaser.on = false; F.chaser.t = 0; }
+  if (F.clowns) for (const c of F.clowns) c.fed = false;
   for (const s of F.shifts) s.in = false;
 }
 // scatter his white sheets about; `cover` holes get one laid neatly on top

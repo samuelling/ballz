@@ -151,7 +151,7 @@
   <div class="card">
     <h2>A ball among balls.</h2>
     <p id="endMeta" style="margin-top:10px"></p>
-    <p>Nobody down here remembers how to play.</p>
+    <p>You won every tin. Winning is what ends a game.<br>Nobody down here remembers how to play.</p>
     <div class="row"><button class="btn alt" id="endStay">Stay</button><button class="btn" id="endAgain">Remember how to play</button></div>
   </div>
 </div>
@@ -450,9 +450,9 @@ function founder(c, x, y, s, m, t = 0, o = {}) {
     c.beginPath(); c.moveTo(-44, 38); c.quadraticCurveTo(0, 38 + 36 * g, 44, 38); c.strokeStyle = '#2a0a0c'; c.lineWidth = 2; c.stroke(); c.globalAlpha = A0 * (1);
   }
   if (shark > 0) {
-    const W = 64, top = 28, bot = 30 + 76 * (0.8 + 0.2 * rabid), up = 40, gape = 10 + 6 * Math.sin(t * 2.3) * rabid;
+    const W = 64, top = 28, bot = 30 + 76 * (0.8 + 0.2 * rabid), up = 40, gape = 10 + 6 * Math.sin(t * 2.3) * rabid, jaw = o.gnash == null ? 1 : o.gnash;
     const T = u => [lerp(-W, W, u), top + (up - top) * 4 * u * (1 - u) * 0.5 - 6 * Math.sin(Math.PI * u) + 4 * Math.abs(u - 0.5)];
-    const L = u => [lerp(-W, W, u), top + (bot + gape - top) * Math.sin(Math.PI * u)];
+    const L = u => [lerp(-W, W, u), top + (bot + gape - top) * jaw * Math.sin(Math.PI * u)];
     c.globalAlpha = A0 * (shark); c.beginPath(); for (let i = 0; i <= 20; i++) { const [px, py] = T(i / 20); i ? c.lineTo(px, py) : c.moveTo(px, py); } for (let i = 20; i >= 0; i--) { const [px, py] = L(i / 20); c.lineTo(px, py); } c.closePath();
     c.fillStyle = K('#2a0507'); c.fill(); if (!sil) { c.strokeStyle = '#7a0f16'; c.lineWidth = 3; c.stroke(); }
     c.save(); c.clip(); c.fillStyle = sil ? 'rgba(255,255,255,.25)' : '#f8f4e6';
@@ -549,6 +549,7 @@ function resetFloor(F) {
   for (const s of F.sheets) s.gone = false;
   for (const p of F.pegs) p.hit = -9;
   if (F.chaser) { F.chaser.on = false; F.chaser.t = 0; }
+  if (F.clowns) for (const c of F.clowns) c.fed = false;
   for (const s of F.shifts) s.in = false;
 }
 // scatter his white sheets about; `cover` holes get one laid neatly on top
@@ -1101,6 +1102,42 @@ function promptFloor() {
   });
 }
 
+// --- the deep dive: no floor at all. you fall, they come out of the walls, and at the bottom is the funnel. ---
+// (After James Carse's Finite and Infinite Games: every tin so far was a game you could win, and winning ended it.
+//  This is where winning leads.)
+const ABY = { end: 2400, f: 260, v: 80, sp: 110 };
+const WALLW = ['PLAY TO WIN', 'WINNER', 'SOLVED!', 'KEEP SCORE', 'WHAT IS IT FOR?', 'FINISH', 'TITLES', 'THE POINT', 'DELIVER', 'No. 1', 'IT MUST DO SOMETHING', 'WIN', 'BE DONE'];
+function spiralText(c, str, r0, r1, a0, pitch, s0, s1, color, font) {
+  let r = r0, a = a0, i = 0; const chars = [...str]; c.save(); c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
+  while (r > r1) {
+    const ch = chars[i++ % chars.length], size = Math.max(lerp(s0, s1, (r0 - r) / (r0 - r1)), txtMin * 0.75); c.font = `${size}px ${font}`;
+    const da = (c.measureText(ch).width + size * 0.1) / r; a += da / 2; c.save(); c.translate(r * Math.cos(a), r * Math.sin(a)); c.rotate(a + Math.PI / 2); c.fillText(ch, 0, 0); c.restore(); a += da / 2; r -= pitch * da / TAU;
+  }
+  c.restore();
+}
+function abyssFloor() {
+  const rnd = mulberry32(2828), clowns = [];
+  for (let i = 0; i < 12; i++) {
+    const z = 430 + i * 150, a = rnd() * TAU, mid = i % 4 === 3;
+    clowns.push(mid ? { z, a: -Math.PI / 2, rho: 0, r: 36, mid } : { z, a, rho: 55 + rnd() * 60, r: 34 });
+    if (i >= 4 && !mid) clowns.push({ z: z + 30, a: a + Math.PI + (rnd() - 0.5) * 1.2, rho: 60 + rnd() * 55, r: 34 });
+    if (i >= 8) clowns.push({ z: z + 70, a: a + Math.PI / 2 + (rnd() - 0.5), rho: 70 + rnd() * 50, r: 34 });
+  }
+  return mk({
+    title: 'The Deep Dive', intro: 'Let’s do a deep dive.', body: 'stone', abyss: true, wallH: 0, amb: 'wind', clowns, start: { x: 0, y: 0 }, exit: { x: 0, y: 0, r: 13 }, theme: { paper: '#2a070c', ...STONEW },
+    // the floor texture is the funnel waiting at the bottom
+    decor(c) {
+      const g = c.createRadialGradient(0, 0, 8, 0, 0, 172); g.addColorStop(0, '#000'); g.addColorStop(0.22, '#2a070c'); g.addColorStop(1, '#8a1e2a'); c.fillStyle = g; c.fillRect(-B, -B, 2 * B, 2 * B);
+      PAT.hypno(c, 'rgba(0,0,0,.2)', 9, 0.03);
+      c.lineWidth = 1; for (const r of [150, 122, 96, 72, 50, 32]) { circlePath(c, 0, 0, r); c.strokeStyle = 'rgba(0,0,0,.4)'; c.stroke(); circlePath(c, 0.8, 1.2, r); c.strokeStyle = 'rgba(255,220,200,.10)'; c.stroke(); }
+      arcText(c, 'THE TUNNEL OF A PURPOSE-DRIVEN LIFE', 157, -Math.PI / 2, 8.5, '#f6e6c8', 1.6);
+      arcText(c, 'EVERYTHING CONVERTS', 157, Math.PI / 2, 8, 'rgba(246,230,200,.7)', 2);
+      spiralText(c, 'everything must have a point · everything must be for something · play to win · win to be done · ', 139, 36, -1.1, 23, 10, 7, 'rgba(246,230,200,.85)', MARKER);
+      arcText(c, 'THE POINT', 25, -Math.PI / 2, 6, '#e8b33c', 1);
+    }
+  });
+}
+
 const FLOORS = [
   () => ringFloor({ ...BULL1, exit: [0, 0] }),
   () => { const g = [90, -90, 90, -90, 90]; return ringFloor({ gaps: g, start: [0, 0], exit: [156, -90], spokes: [0, 1, 2, 3].map(i => { const ro = RINGS[i], ri = RINGS[i + 1]; return [g[i + 1] + laneOff(ri, (ro + ri) / 2), ri, ro]; }), palette: ['#1d3b33', '#e9dfc6', '#d79a2b', '#e9dfc6', '#1d3b33', '#c8432f'], labels: [['FLOOR  TWO', Math.PI / 2, 10, 2.5]] }); },
@@ -1111,16 +1148,18 @@ const FLOORS = [
   () => woodMaze(6, 9, 7, false, 0), () => woodMaze(8, 11, 21, true, 1),
   pinsFloor, carouselFloor, ringOneFloor, wireFloor, juggleFloor, mirrorFloor, paradigmFloor, wheelFloor, pivotFloor, founderFloor, elevatorFloor, circlingFloor,
   groundFloor, desksFloor, roadmapFloor, runwayFloor, grindFloor, dataRoomFloor, promptFloor,
-  () => ringFloor({ ...BULL1, stamp: 'SOLVED!', final: true }),
+  () => ringFloor({ ...BULL1, stamp: 'SOLVED!', stampSub: 'you win. game over.', final: true }),
+  abyssFloor,
   oublietteFloor
 ];
-const TINS = [['Bullseye', 0, 3], ['Night Owl', 3, 1], ['Undertow', 4, 2], ['Labyrinth', 6, 2], ['Lucky Pins', 8, 2], ['The Big Top', 10, 3], ['Fun House', 13, 4], ['The Founder', 17, 3], ['The Ground Floor', 20, 7], ['Bullseye', 27, 1], ['Oubliette', 28, 1]];
+const TINS = [['Bullseye', 0, 3], ['Night Owl', 3, 1], ['Undertow', 4, 2], ['Labyrinth', 6, 2], ['Lucky Pins', 8, 2], ['The Big Top', 10, 3], ['Fun House', 13, 4], ['The Founder', 17, 3], ['The Ground Floor', 20, 7], ['Bullseye', 27, 1], ['The Deep Dive', 28, 1], ['Oubliette', 29, 1]];
 const tinOf = i => { for (let t = TINS.length - 1; t >= 0; t--) if (i >= TINS[t][1]) return t; return 0; };
 const fcache = {};
 function floorAt(i) { if (i < 0 || i >= FLOORS.length) return null; if (!fcache[i]) { fcache[i] = FLOORS[i](); fcache[i].idx = i; } return fcache[i]; }
 function hudText(i) {
   const t = tinOf(i), j = i - TINS[t][1], n = TINS[t][2], F = floorAt(i);
-  if (t === 10) return ['Floor 30 of 29', 'Oubliette'];
+  if (t === 11) return ['Floor 31 of 30', 'Oubliette'];
+  if (t === 10) return ['There is no floor', F.title];
   if (t === 9) return ['No. 1 · Floor 1 of 3', 'Bullseye'];
   if (t === 8) return [`No. 9 · Floor ${j + 1} of ${j + 1}`, F.title];
   return [`No. ${t + 1}` + (n > 1 ? ` · Floor ${j + 1} of ${n}` : ''), t >= 4 ? F.title : TINS[t][0]];
@@ -1189,7 +1228,7 @@ function buildBody(G, k) {
   if (round) { circlePath(c, 0, 0, RO - 1); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.2; c.stroke(); circlePath(c, 0, 0, G.R + 5); c.fillStyle = st.inner; c.fill(); circlePath(c, 0, 0, G.R + 5); c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 0.8; c.stroke(); }
   else { rrPath(c, x0 + 1, y0 + 1, bw - 2, bh - 2, 15); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 1.2; c.stroke(); rrPath(c, -G.w / 2 - 4, -G.h / 2 - 4, G.w + 8, G.h + 8, 4); c.fillStyle = st.inner; c.fill(); }
   // depth notches: one per floor of this tin, the current one lit. downstairs, there is always one more.
-  const t = tinOf(G.idx), j = G.idx - TINS[t][1], n = t === 8 ? j + 2 : t === 9 ? 3 : t === 10 ? 0 : TINS[t][2];
+  const t = tinOf(G.idx), j = G.idx - TINS[t][1], n = t === 8 ? j + 2 : t === 9 ? 3 : t >= 10 ? 0 : TINS[t][2];
   if (n > 1) for (let i = 0; i < n; i++) {
     let x, y; if (round) { const a = -Math.PI / 4 - (i - (n - 1) / 2) * 0.075; x = (G.R + RIM / 2 + 1) * Math.cos(a); y = (G.R + RIM / 2 + 1) * Math.sin(a); } else { x = G.w / 2 + FRAME / 2; y = -G.h / 2 + 30 + i * 12; }
     circlePath(c, x, y, 3); c.fillStyle = i === j ? '#ffd77a' : 'rgba(20,16,12,.55)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.6; c.stroke();
@@ -1244,7 +1283,7 @@ function prep(G) {
     c3.strokeStyle = th.wall; c3.globalAlpha = 0.55; c3.lineWidth = G.wallT * 0.7; c3.setLineDash([5, 5]); for (const p of G.walls2) { c3.beginPath(); p.forEach(([x, y], i) => i ? c3.lineTo(x, y) : c3.moveTo(x, y)); c3.stroke(); }
     c.save(); c.lineCap = 'round'; c.strokeStyle = G.col3; c.globalAlpha = 0.6; c.lineWidth = G.wallT * 0.7; c.setLineDash([5, 5]); for (const p of G.walls3) { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } c.restore();
   }
-  if (G.idx > 0 && !G.oub) { circlePath(c, G.start.x, G.start.y, 10.5); c.setLineDash([1.6, 2.6]); c.lineWidth = 1; c.strokeStyle = G.theme.paper < '#8' ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.4)'; c.stroke(); c.setLineDash([]); }
+  if (G.idx > 0 && !G.oub && !G.abyss) { circlePath(c, G.start.x, G.start.y, 10.5); c.setLineDash([1.6, 2.6]); c.lineWidth = 1; c.strokeStyle = G.theme.paper < '#8' ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.4)'; c.stroke(); c.setLineDash([]); }
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = (2 + G.wallH * 0.35) * tk; c.shadowOffsetX = (1 + G.wallH * 0.12) * tk; c.shadowOffsetY = (1.6 + G.wallH * 0.2) * tk;
   c.strokeStyle = th.lo; c.lineWidth = G.wallT; c.stroke(wp); for (const p of G.pegs) { circlePath(c, p.x, p.y, p.r); c.fillStyle = th.lo; c.fill(); } c.restore();
   if (!G.pit) { c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 12 * tk; c.shadowOffsetX = 2 * tk; c.shadowOffsetY = 4 * tk; c.strokeStyle = '#000'; c.lineWidth = 24; if (G.shape === 'round') { circlePath(c, 0, 0, G.R + 12); c.stroke(); } else c.strokeRect(-G.ww / 2 - 12, -G.wh / 2 - 12, G.ww + 24, G.wh + 24); c.restore(); }
@@ -1396,6 +1435,7 @@ function draw() {
   vpx = -tbx * VANISH * k; vpy = -tby * VANISH * k;
   ctx.drawImage(V.body, 0, 0);
   ctx.save(); ctx.translate(ox, oy); clipFace(F, k);
+  if (abyss && abyss.phase === 'fall') { drawAbyss(k); glass(k); ctx.restore(); drawStamp(); return; }
   if (cam3 > 0.002) { draw3D(k); glass(k); drawReflection(k); ctx.restore(); drawStamp(); return; }
   ctx.save(); ctx.rotate(theta); ctx.translate(-cam.x * k, -cam.y * k);
   if (F.pit) { ctx.fillStyle = '#050505'; ctx.fillRect(-V.fw * 2, -V.fh * 2, 4 * V.fw, 4 * V.fh); if (VN) { ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(-tilt.x * 70 * k, -tilt.y * 70 * k); const q = 0.5 * k / VN.k; ctx.scale(q, q); img(VN, VN.base); img(VN, VN.top); ctx.restore(); } U(c => { for (const p of F.pads) { c.fillStyle = '#16171a'; c.fillRect(p.x0 + 3, p.y0 + 5, p.x1 - p.x0, p.y1 - p.y0); } }); }
@@ -1419,7 +1459,7 @@ function drawDescent(ox, oy) {
   const A = xb < 0.5, v = A ? V : VN, k = v.k;
   ctx.save(); ctx.translate(ox, oy); clipFace(v.F, k); ctx.fillStyle = '#000'; ctx.fillRect(-v.fw, -v.fh, 2 * v.fw, 2 * v.fh);
   if (a < 1) { ctx.save(); ctx.translate(-cam.x * V.k, -cam.y * V.k); ctx.globalAlpha = 1 - smooth((a - 0.45) / 0.55); flat(V, desc.x * V.k, desc.y * V.k, 1 + 3 * a * a); ctx.restore(); }
-  else if (b > 0 && !A) { const e = smooth(b), s = VN.F.start, cn = camFor(VN.F, s); ctx.save(); ctx.translate(-cn.x * k, -cn.y * k); ctx.globalAlpha = e; flat(VN, s.x * k, s.y * k, 0.8 + 0.2 * e); ctx.restore(); }
+  else if (b > 0 && !A && !VN.F.abyss) { const e = smooth(b), s = VN.F.start, cn = camFor(VN.F, s); ctx.save(); ctx.translate(-cn.x * k, -cn.y * k); ctx.globalAlpha = e; flat(VN, s.x * k, s.y * k, 0.8 + 0.2 * e); ctx.restore(); }
   if (D > 2 && a >= 1 && b <= 0) { ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1.5 * k; for (let i = 0; i < 26; i++) { const t = i * 2.399, r0 = ((u * (1.2 + (i % 5) * 0.3) + i * 0.13) % 1), r = (20 + r0 * 240) * k; ctx.beginPath(); ctx.moveTo(Math.cos(t) * r, Math.sin(t) * r); ctx.lineTo(Math.cos(t) * r * 1.18, Math.sin(t) * r * 1.18); ctx.stroke(); } }
   glass(k); ctx.restore();
 }
@@ -1473,6 +1513,47 @@ function draw3D(k) {
   if (F.mods.dark) { const p = proj(pv.x, pv.y, BALL_R), d = F.mods.dark * k * lerp(1, 2.4, m) * (1 + 0.03 * Math.sin(clock * 13)), g = ctx.createRadialGradient(p[0], p[1], d * 0.3, p[0], p[1], d); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); ctx.fillStyle = g; ctx.fillRect(-hw, -hh, 2 * hw, 2 * hh); }
 }
 
+// ---------- looking down the shaft ----------
+// Everything below the ball is drawn at scale f/(f+dz) about a vanishing point that leans with the tilt.
+function drawAbyss(k) {
+  const A = abyss, c = ctx, R = F.R, S = dz => ABY.f / (ABY.f + dz), px = -tilt.x * 30, py = -tilt.y * 30, tm = txtMin; txtMin = 0;
+  const P = (x, y, s) => [x * s + px * (1 - s), y * s + py * (1 - s)], sp = ABY.sp, n0 = Math.ceil(A.z / sp), nEnd = Math.floor((ABY.end - 1) / sp), n1 = Math.min(n0 + 13, nEnd);
+  const band = (n, s) => { const v = (n & 1 ? 96 : 76) * Math.pow(Math.min(1, s), 1.1); return `rgb(${v * 1.06 | 0},${v * 0.95 | 0},${v * 0.9 | 0})`; };
+  c.save(); c.scale(k, k); c.lineCap = 'round';
+  for (let n = n0 - 1; n <= n1; n++) {
+    const s = S(n * sp - A.z), s2 = S(Math.min((n + 1) * sp, ABY.end) - A.z), [x, y] = P(0, 0, s);
+    circlePath(c, x, y, R * s + 1); c.fillStyle = band(n, s); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1.8 * Math.min(1.2, s); c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,.38)'; c.lineWidth = 1.2 * Math.min(1.2, s); c.beginPath();
+    for (let j = 0; j < 12; j++) { const t = j * TAU / 12 + (n & 1) * TAU / 24, [x1, y1] = P(R * Math.cos(t), R * Math.sin(t), s), [x2, y2] = P(R * Math.cos(t), R * Math.sin(t), s2); c.moveTo(x1, y1); c.lineTo(x2, y2); }
+    c.stroke();
+    const th = R * (Math.min(s, 1.25) - s2);
+    if (!(n & 1) && th > 9 && s < 1.25) { const sm = (Math.min(s, 1.25) + s2) / 2, [mx, my] = P(0, 0, sm); c.save(); c.translate(mx, my); arcText(c, n * sp > ABY.end - 760 ? 'PURPOSE' : WALLW[(n >> 1) % WALLW.length], R * sm, n * 2.4, th * 0.46, `rgba(232,179,60,${0.55 * Math.min(1, s)})`, th * 0.06); c.restore(); }
+  }
+  c.restore();
+  // the bottom: fog, until the funnel comes into view
+  const se = S(ABY.end - A.z);
+  if (n1 === nEnd) { const [fx, fy] = P(0, 0, se); c.save(); c.translate(fx * k, fy * k); c.scale(se, se); img(V, V.base); c.restore(); }
+  else { const sf = S((n1 + 1) * sp - A.z), [fx, fy] = P(0, 0, sf); circlePath(c, fx * k, fy * k, R * sf * k); c.fillStyle = '#040303'; c.fill(); }
+  c.save(); c.scale(k, k); c.lineCap = 'round';
+  const list = F.clowns.filter(q => !q.fed).map(q => [q, q.z - A.z]).filter(e => e[1] > -70 && e[1] < 1000).sort((a, b2) => b2[1] - a[1]);
+  for (const [q, dz] of list) {
+    const s = S(dz), [hx, hy] = clownAt(q, Math.max(0, dz)), [x, y] = P(hx, hy, s);
+    c.globalAlpha = dz < 0 ? Math.max(0, 1 + dz / 70) : Math.min(1, 0.3 + s * 1.1);
+    if (!q.mid) { const [wx, wy] = P(R * Math.cos(q.a), R * Math.sin(q.a), s); c.strokeStyle = '#241a2b'; c.lineWidth = 22 * s; c.beginPath(); c.moveTo(wx, wy); c.lineTo(x, y); c.stroke(); c.strokeStyle = '#a3202a'; c.lineWidth = 5 * s; c.stroke(); }
+    c.save(); c.translate(x, y); c.rotate(q.mid ? 0 : q.a - Math.PI / 2); founder(c, 0, 0, 46 * s, 1, clock + q.z, { body: false, gnash: 0.1 + 0.9 * Math.abs(Math.sin(clock * 9 + q.z)) }); c.restore();
+  }
+  c.globalAlpha = 1; c.setLineDash([4, 5]); c.lineWidth = 1.6;
+  for (const [q, dz] of list) if (dz > 0 && dz < 330) { const [x, y] = clownAt(q, 0); c.strokeStyle = `rgba(255,80,70,${0.75 * (1 - dz / 330)})`; circlePath(c, x, y, q.r); c.stroke(); }
+  c.setLineDash([]); c.restore();
+  const b = player(), v = b && ballView(b);
+  if (v) { const sp2 = sprite(k, 'steel'), h = sp2.width / 2; c.save(); c.globalAlpha = v.a; c.translate(v.x * k, v.y * k); c.rotate(clock * 5); c.scale(1.15 * v.s, 1.15 * v.s); c.drawImage(sp2, -h, -h); c.restore(); }
+  c.save(); c.scale(k, k); c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1.2; c.beginPath();
+  for (let i = 0; i < 22; i++) { const t = i * 2.399, u = (clock * (0.9 + (i % 5) * 0.22) + i * 0.137) % 1, r = (0.15 + u * u) * R; c.moveTo(Math.cos(t) * r, Math.sin(t) * r); c.lineTo(Math.cos(t) * r * 1.14, Math.sin(t) * r * 1.14); }
+  c.stroke();
+  if (A.flash > 0) { c.fillStyle = `rgba(200,20,30,${0.45 * A.flash})`; c.fillRect(-R - 20, -R - 20, 2 * R + 40, 2 * R + 40); }
+  c.restore(); txtMin = tm;
+}
+
 // ---------- game state ----------
 let state = 'title', prevState = 'play', desc = null, stamp = null, stampGlow = 0, oub = null;
 let drawMs = 0, tinTimer = 0, runTimer = 0, timerOn = false, drops = 0, runDrops = 0, cupHold = 0, acc = 0, last = performance.now();
@@ -1487,7 +1568,7 @@ function updHUD() {
   $('#drops').textContent = drops ? (tinOf(floorIdx) >= 8 ? 'learnings: ' : '↓ ') + drops : '';
 }
 function enterFloor(i) {
-  floorIdx = i; F = floorAt(i); resetFloor(F); F.cupState = 0; desc = null; stamp = null; cupHold = 0; theta = 0; oub = null; acc = 0;
+  floorIdx = i; F = floorAt(i); resetFloor(F); F.cupState = 0; desc = null; stamp = null; cupHold = 0; theta = 0; oub = null; acc = 0; abyss = F.abyss ? { z: 0, v: 0, t: 0, phase: 'fall', flash: 0, chomp: 0 } : null;
   balls = [mkBall(F.start.x, F.start.y)];
   for (const j of F.jugs) balls.push(mkBall(j.x, j.y, { kind: 'jug', col: j.col, rust: j.rust }));
   cam3 = 0; cam3T = 0; const c = camFor(F, F.start); cam.x = c.x; cam.y = c.y;
@@ -1502,12 +1583,12 @@ function restartTin() { loadTin(Math.min(tinOf(floorIdx), TINS.length - 2)); if 
 
 function startDescent(b) {
   if (!VN) VN = prep(floorAt(floorIdx + 1));
-  desc = { u: 0, dur: F.final ? 5.2 : 0.9, x: F.exit.x, y: F.exit.y, ball: b }; sfxWhoosh(desc.dur);
+  desc = { u: 0, dur: F.final ? 1.5 : 0.9, x: F.exit.x, y: F.exit.y, ball: b }; sfxWhoosh(desc.dur);
 }
 function finishDescent() {
   V = VN; VN = null; enterFloor(floorIdx + 1);
   const n = floorAt(floorIdx + 1); if (n) setTimeout(() => { if (!VN && floorAt(floorIdx + 1) === n) VN = prep(n); }, 80);
-  setTimeout(() => { F.oub ? sfxThud(1.4) : tick(520, 0.55); haptic(0); }, 300);
+  setTimeout(() => { if (F.abyss) return; F.oub ? sfxThud(1.4) : tick(520, 0.55); haptic(0); }, 300);
 }
 
 // ---------- physics ----------
@@ -1575,6 +1656,7 @@ function dropBall(b, h, isExit) {
   }
 }
 function physics(dt) {
+  if (abyss) return abyssPhysics(dt);
   const G = GSET[sens], now = performance.now(), ft = (F.t += dt), mode3 = cam3T > 0.5;
   for (const r of F.rotors) r.ang += r.w * dt;
   for (const p of F.plates) if (!p.on) for (const b of balls) if (b.state === 'roll' && !b.z && Math.hypot(b.x - p.x, b.y - p.y) < p.r) { p.on = true; sfxClank(); }
@@ -1672,6 +1754,49 @@ function updStamp(dt) {
   if (stamp.t >= stamp.dur) { stamp = null; stampGlow = 0; }
 }
 
+// ---------- the deep dive ----------
+let abyss = null;
+const BITES = ['Play to win!', 'Winners only.', 'What’s the point of you?', 'Mine.', 'That’s a KPI.', 'Are you even trying to win?', 'Stop playing. Start winning.'];
+function clownAt(c, dz) { const rho = c.mid ? 0 : lerp(c.rho, F.R * 0.97, smooth(dz / 650)); return [rho * Math.cos(c.a), rho * Math.sin(c.a)]; }
+function abyssPhysics(dt) {
+  const A = abyss, b = player(), G = GSET[sens], now = performance.now(); F.t += dt; A.t += dt; A.flash = Math.max(0, A.flash - dt * 2.5);
+  if (!b) return; if (!timerOn && state === 'play') timerOn = true;
+  if (b.state === 'spawn') { b.t += dt / 0.35; if (b.t >= 1) { b.state = 'roll'; b.t = 0; } }
+  else if (b.state === 'fall') { b.t += dt / 0.4; if (b.t >= 1) { b.state = 'hidden'; startDescent(b); } return; }
+  else if (b.state !== 'roll') return;
+  if (A.phase === 'fall') {
+    // adrift in the air: tilt pushes, drag holds
+    let ax = G * tilt.x * 0.5, ay = G * tilt.y * 0.5; const left = ABY.end - A.z, r = Math.hypot(b.x, b.y);
+    if (left < 320 && r < 105) { const f = 600 * (1 - left / 320); if (r > 1) { ax += b.x / r * f; ay += b.y / r * f; } else ax += f; }   // the funnel's mouth draws you to its rim
+    b.vx += ax * dt; b.vy += ay * dt; const d = Math.exp(-2.2 * dt); b.vx *= d; b.vy *= d; b.x += b.vx * dt; b.y += b.vy * dt;
+    const imp = bounds(b); if (imp > 60 && now - b.lastHit > 60) { b.lastHit = now; tick(imp, 0.7); }
+    const z0 = A.z; A.v = Math.min(ABY.v, A.v + 60 * dt); A.z += A.v * dt; let near = 1e9;
+    for (const c of F.clowns) {
+      if (c.fed) continue; const dz = c.z - A.z; if (dz > 0 && dz < near) near = dz;
+      if (c.z > z0 && c.z <= A.z) {
+        const [x, y] = clownAt(c, 0), dx = b.x - x, dy = b.y - y, dd = Math.hypot(dx, dy) || 1;
+        if (dd < c.r + 4) {   // bitten: spat back up the shaft. he has had his fill of you.
+          c.fed = true; A.z -= 170; A.v = -40; b.vx += dx / dd * 320; b.vy += dy / dd * 320; A.flash = 1; drops++; runDrops++; updHUD();
+          sfxHonk(0.5); sfxThud(0.8); haptic(0); toast('“' + BITES[(Math.random() * BITES.length) | 0] + '”', 2000); break;
+        }
+      }
+    }
+    if (near < 300 && A.t > A.chomp) { A.chomp = A.t + 0.2; sfxChomp(1 - near / 300); }
+    if (A.z >= ABY.end) {
+      A.phase = 'funnel'; A.r = clamp(Math.hypot(b.x, b.y), 70, 158); A.th = Math.atan2(b.y, b.x); sfxThud(1.2); sfxClank(0.5); haptic(0);
+      $('#lvlNo').textContent = 'Top of funnel'; $('#lvlName').textContent = 'The Funnel'; toast('“Welcome to the funnel. Everything converts.”', 3400);
+    }
+  } else {
+    // the funnel: around and around, always inward. you can lean against it. it does not matter.
+    theta += 0.3 * dt; const cs = Math.cos(-theta), sn = Math.sin(-theta), gx = tilt.x * cs - tilt.y * sn, gy = tilt.x * sn + tilt.y * cs;
+    const rad = clamp(gx * Math.cos(A.th) + gy * Math.sin(A.th), -0.4, 0.4), u = 1 - A.r / 160, vt = 150 + 190 * u;
+    A.r = Math.min(160, A.r + (-(9 + 22 * u) + rad * 20) * dt); A.th += vt / Math.max(A.r, 14) * dt;
+    b.x = A.r * Math.cos(A.th); b.y = A.r * Math.sin(A.th); b.vx = -Math.sin(A.th) * vt; b.vy = Math.cos(A.th) * vt;
+    if (!A.said && A.r < 70) { A.said = 1; toast('“This is the point. This is the whole point.”', 3200); }
+    if (A.r < F.exit.r - 2) dropBall(b, F.exit, true);
+  }
+}
+
 // ---------- the oubliette ----------
 let introT = 0, chatterAt = 0;
 function say(list) { toast('“' + list[(Math.random() * list.length) | 0] + '”', 2600); }
@@ -1683,7 +1808,7 @@ function startOubliette() {
   visits++; store.set('visits', visits); const r = mulberry32(visits * 31 + 5);
   oub = { t: 0, light: 1, peek: 0, sheets: [], next: 38, nose: false, said: 0, ended: false, lines: [
     { s: 'this is not a game.', at: 5, x: -18, y: -66, z: 8, r: -0.08 }, { s: 'it has a point.', at: 11, x: 30, y: -34, z: 7.5, r: 0.06 }, { s: 'it is important.', at: 17, x: -30, y: 50, z: 7.5, r: -0.04 },
-    { s: 'it can do things.', at: 23, x: 22, y: 78, z: 7.5, r: 0.07 }, { s: 'play is for kids.', at: 30, x: 0, y: -94, z: 6.5, r: 0.02 }] };
+    { s: 'it can do things.', at: 23, x: 22, y: 78, z: 7.5, r: 0.07 }, { s: 'play is for kids.', at: 30, x: 0, y: -94, z: 6.5, r: 0.02 }, { s: 'i won. i won. i won.', at: 36, x: 8, y: 12, z: 6.5, r: -0.03 }] };
   // everyone who came down before you. you are about to be one of them.
   const n = 34 + Math.min(visits - 1, 10) * 3;
   for (let i = 0, tries = 0; i < n && tries < 4000; tries++) { const a = r() * TAU, d = 24 + Math.sqrt(r()) * 84, x = d * Math.cos(a), y = d * Math.sin(a); if (balls.some(b => Math.hypot(b.x - x, b.y - y) < 17)) continue; balls.push(crowdBall(x, y)); i++; }
@@ -1905,6 +2030,7 @@ function sfxHonk(p = 1) { if (!AC || muted) return; const t = AC.currentTime; fo
 function sfxThud(p = 1) { if (!AC || muted) return; blip('sine', 130 / p, 45 / p, 0.22 * p, 0.5); burst(300, 0.7, 0.08, 0.2, 'lowpass'); }
 function sfxClank(v = 1) { if (!AC || muted) return; for (const f of [523, 811, 1307]) blip('square', f, f * 0.98, 0.09, 0.035 * v); burst(2600, 2, 0.05, 0.12 * v); }
 function sfxStamp() { if (!AC || muted) return; blip('sine', 180, 60, 0.12, 0.6); burst(900, 0.8, 0.07, 0.3, 'lowpass'); }
+function sfxChomp(v = 1) { if (!AC || muted) return; burst(1500, 3, 0.03, 0.05 + 0.14 * v); blip('square', 210, 150, 0.035, 0.012 + 0.03 * v); }
 function sfxRustle() { if (!AC || muted) return; burst(5200, 0.8, 0.12, 0.05, 'highpass'); }
 function sfxDrip() { if (!AC || muted) return; const f = 900 + Math.random() * 900; blip('sine', f * 1.6, f, 0.07, 0.07); blip('sine', f * 1.6, f, 0.07, 0.02, 0.19); }
 // a waltz that does not survive the trip down
@@ -1918,7 +2044,7 @@ function audioFrame(playing) {
   let e2 = 0, top = null, topV = 0; for (const b of balls) if (b.state === 'roll') { const v = Math.hypot(b.vx, b.vy); e2 += v * v * (b.kind === 'rust' ? 0.5 : 1); if (v > topV) { topV = v; top = b; } }
   const v = Math.sqrt(e2), s = Math.min(2, v / 600);
   if (top) roll.setSurf(rollSurface(top), t);
-  const on = playing && v > 6 ? 1 : 0;
+  const on = playing && v > 6 && !(abyss && abyss.phase === 'fall') ? 1 : 0;
   roll.vol.gain.setTargetAtTime(on * Math.min(1, 1.25 * Math.pow(s, 0.75)), t, 0.03);
   roll.crk.playbackRate.setTargetAtTime(0.3 + 1.25 * Math.min(1.8, s), t, 0.03);
   roll.crkG.gain.setTargetAtTime(0.9 * roll.grit, t, 0.05);
@@ -1928,7 +2054,7 @@ function audioFrame(playing) {
   if (!drone) { drone = AC.createGain(); drone.gain.value = 0; drone.connect(master); for (const f of [55, 57.6, 82.1]) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(drone); o.start(); }
     wind = AC.createGain(); wind.gain.value = 0; const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.6; n.connect(f); f.connect(wind); wind.connect(master); n.start(); }
   const deep = playing && state !== 'title' && tinOf(floorIdx) >= 8 && floorIdx !== 27;
-  drone.gain.setTargetAtTime(deep ? 0.05 : 0, t, 0.8); wind.gain.setTargetAtTime(playing && amb === 'wind' ? 0.05 + 0.03 * Math.sin(clock * 1.8) : 0, t, 0.3);
+  drone.gain.setTargetAtTime(deep ? 0.05 : 0, t, 0.8); wind.gain.setTargetAtTime(playing && amb === 'wind' ? (abyss && abyss.phase === 'fall' ? 0.16 : 0.05) + 0.03 * Math.sin(clock * 1.8) : 0, t, 0.3);
   if (playing && amb === 'drip' && t > nextDrip) { nextDrip = t + 1.8 + Math.random() * 4.5; sfxDrip(); }
   if (muted || music.rot == null || state === 'title' || !playing) return;
   const rot = music.rot, spb = 60 / (150 * (1 - 0.55 * rot)), shift = -7 * rot; if (music.next < t) music.next = t + 0.05;
@@ -1991,7 +2117,7 @@ function openMenu() {
   const n = Math.min(maxTin, TINS.length - 2);
   for (let i = 0; i <= n; i++) {
     const b = document.createElement('button'), bt = best[String(i)], fl = TINS[i][2]; b.className = 'cell' + (i === cur ? ' cur' : '');
-    b.innerHTML = `<b>${i === 9 ? 1 : i + 1}</b>${TINS[i][0]}<div class="t">${i === 8 ? 'floors: yes' : fl + (fl > 1 ? ' floors' : ' floor')}${bt != null ? ' · ★ ' + fmt(bt) : ''}</div>`;
+    b.innerHTML = `<b>${i === 9 ? 1 : i === 10 ? '↓' : i + 1}</b>${TINS[i][0]}<div class="t">${i === 8 ? 'floors: yes' : i === 10 ? 'no floor' : fl + (fl > 1 ? ' floors' : ' floor')}${bt != null ? ' · ★ ' + fmt(bt) : ''}</div>`;
     b.addEventListener('click', () => { closeMenu(); state = 'play'; $('#end').classList.remove('show'); loadTin(i); });
     grid.appendChild(b);
   }
@@ -2003,7 +2129,7 @@ function closeMenu() { $('#menu').classList.remove('show'); if (state === 'menu'
 $('#bLevels').addEventListener('click', () => { initAudio(); openMenu(); });
 $('#menuClose').addEventListener('click', closeMenu);
 document.querySelectorAll('#sens button').forEach(b => b.addEventListener('click', () => { sens = +b.dataset.s; store.set('sens', sens); document.querySelectorAll('#sens button').forEach(x => x.classList.toggle('on', x === b)); }));
-$('#endAgain').addEventListener('click', () => { $('#end').classList.remove('show'); state = 'play'; loadTin(0); setTimeout(() => toast('It’s just a toy. It was always just a toy.', 4200), 900); });
+$('#endAgain').addEventListener('click', () => { $('#end').classList.remove('show'); state = 'play'; loadTin(0); setTimeout(() => toast('It’s just a toy. There’s nothing to win. Keep playing.', 4600), 900); });
 $('#endStay').addEventListener('click', () => { $('#end').classList.remove('show'); });
 let rT = 0;
 addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (F) layout(); }, 80); });
@@ -2011,7 +2137,7 @@ addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if 
 // ---------- boot ----------
 setMuted(muted);
 enterFloor(clamp(store.get('lastFloor', 0), 0, TINS[Math.min(maxTin, TINS.length - 2)][1] + TINS[Math.min(maxTin, TINS.length - 2)][2] - 1)); layout();
-window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
+window.__steelie = { get F() { return F; }, get floor() { return floorIdx; }, get desc() { return desc; }, get balls() { return balls; }, get state() { return state; }, get oub() { return oub; }, get abyss() { return abyss; }, get cam3() { return cam3; }, get drawMs() { return drawMs; }, get audio() { return { AC, master, roll }; }, founder, morphAt, toast, get theta() { return theta; }, get stamp() { return stamp; }, set cam3T(v) { cam3T = v; }, set clockSkip(v) { if (oub) oub.t = v; },
   n: FLOORS.length, tilt, physics, floorAt, go(i) { runTimer = 0; enterFloor(i); layout(); }, play() { state = 'play'; } };
 if (document.fonts && document.fonts.load) Promise.all(['20px Rye', '12px "DM Mono"', '12px "Permanent Marker"', '12px "Bungee Shade"'].map(f => document.fonts.load(f))).then(() => { for (const k in fcache) delete fcache[k]._wp; layout(); }).catch(() => {});
 requestAnimationFrame(t => { last = t; frame(t); });

@@ -172,6 +172,7 @@ function sfxHonk(p = 1) { if (!AC || muted) return; const t = AC.currentTime; fo
 function sfxThud(p = 1) { if (!AC || muted) return; blip('sine', 130 / p, 45 / p, 0.22 * p, 0.5); burst(300, 0.7, 0.08, 0.2, 'lowpass'); }
 function sfxClank(v = 1) { if (!AC || muted) return; for (const f of [523, 811, 1307]) blip('square', f, f * 0.98, 0.09, 0.035 * v); burst(2600, 2, 0.05, 0.12 * v); }
 function sfxStamp() { if (!AC || muted) return; blip('sine', 180, 60, 0.12, 0.6); burst(900, 0.8, 0.07, 0.3, 'lowpass'); }
+function sfxChomp(v = 1) { if (!AC || muted) return; burst(1500, 3, 0.03, 0.05 + 0.14 * v); blip('square', 210, 150, 0.035, 0.012 + 0.03 * v); }
 function sfxRustle() { if (!AC || muted) return; burst(5200, 0.8, 0.12, 0.05, 'highpass'); }
 function sfxDrip() { if (!AC || muted) return; const f = 900 + Math.random() * 900; blip('sine', f * 1.6, f, 0.07, 0.07); blip('sine', f * 1.6, f, 0.07, 0.02, 0.19); }
 // a waltz that does not survive the trip down
@@ -185,7 +186,7 @@ function audioFrame(playing) {
   let e2 = 0, top = null, topV = 0; for (const b of balls) if (b.state === 'roll') { const v = Math.hypot(b.vx, b.vy); e2 += v * v * (b.kind === 'rust' ? 0.5 : 1); if (v > topV) { topV = v; top = b; } }
   const v = Math.sqrt(e2), s = Math.min(2, v / 600);
   if (top) roll.setSurf(rollSurface(top), t);
-  const on = playing && v > 6 ? 1 : 0;
+  const on = playing && v > 6 && !(abyss && abyss.phase === 'fall') ? 1 : 0;
   roll.vol.gain.setTargetAtTime(on * Math.min(1, 1.25 * Math.pow(s, 0.75)), t, 0.03);
   roll.crk.playbackRate.setTargetAtTime(0.3 + 1.25 * Math.min(1.8, s), t, 0.03);
   roll.crkG.gain.setTargetAtTime(0.9 * roll.grit, t, 0.05);
@@ -195,7 +196,7 @@ function audioFrame(playing) {
   if (!drone) { drone = AC.createGain(); drone.gain.value = 0; drone.connect(master); for (const f of [55, 57.6, 82.1]) { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(drone); o.start(); }
     wind = AC.createGain(); wind.gain.value = 0; const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.6; n.connect(f); f.connect(wind); wind.connect(master); n.start(); }
   const deep = playing && state !== 'title' && tinOf(floorIdx) >= 8 && floorIdx !== 27;
-  drone.gain.setTargetAtTime(deep ? 0.05 : 0, t, 0.8); wind.gain.setTargetAtTime(playing && amb === 'wind' ? 0.05 + 0.03 * Math.sin(clock * 1.8) : 0, t, 0.3);
+  drone.gain.setTargetAtTime(deep ? 0.05 : 0, t, 0.8); wind.gain.setTargetAtTime(playing && amb === 'wind' ? (abyss && abyss.phase === 'fall' ? 0.16 : 0.05) + 0.03 * Math.sin(clock * 1.8) : 0, t, 0.3);
   if (playing && amb === 'drip' && t > nextDrip) { nextDrip = t + 1.8 + Math.random() * 4.5; sfxDrip(); }
   if (muted || music.rot == null || state === 'title' || !playing) return;
   const rot = music.rot, spb = 60 / (150 * (1 - 0.55 * rot)), shift = -7 * rot; if (music.next < t) music.next = t + 0.05;
