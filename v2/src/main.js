@@ -74,11 +74,14 @@ const dragAt = e => { const r = card.getBoundingClientRect(), m = Math.min(r.wid
 card.addEventListener('pointerdown', e => { if (!motion) dragAt(e); }); card.addEventListener('pointermove', e => { if (drag) dragAt(e); }); addEventListener('pointerup', () => { drag = null; }); addEventListener('pointercancel', () => { drag = null; });
 
 // ---------- sound ----------
-let AC = null, master, humG, musG, noiseBuf, white, steelRoll, wetSend;
+let AC = null, master, humG, musG, noiseBuf, white, steelRoll, wetSend, ballBus, spBus, musDry, musWet, musP;
 function audioInit() {
   if (AC) return; AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = S.muted ? 0 : 0.9; const lim = AC.createDynamicsCompressor(); master.connect(lim); lim.connect(AC.destination);
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = l * 2.2; }
-  noiseBuf = nb; musG = AC.createGain(); musG.gain.value = 0; musG.connect(master);
+  noiseBuf = nb; musG = AC.createGain(); musG.gain.value = 0;
+  // headphones: the ball pans with where it is; the music and everything else can leave the middle of your head
+  ballBus = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(); ballBus.connect(master); spBus = AC.createGain(); spBus.connect(master);
+  musDry = AC.createGain(); musWet = AC.createGain(); musWet.gain.value = 0; musP = pan3(master, 0, 0, 2); musG.connect(musDry); musDry.connect(master); musG.connect(musWet); musWet.connect(musP);
   // the original's sounds: white noise for the clacks, a room that gets longer on the way down, and the steel roll
   white = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const wd = white.getChannelData(0); for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
   const sr = AC.sampleRate, ir = AC.createBuffer(2, sr * 2.6, sr); for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < x.length; i++) { lp += (Math.random() * 2 - 1 - lp) * 0.35; x[i] = lp * Math.exp(-i / (sr * 0.55)); } }
@@ -111,7 +114,7 @@ function makeRoll() {
   const bands = [0, 1, 2].map(() => { const f = AC.createBiquadFilter(); f.type = 'bandpass'; const g = AC.createGain(); inp.connect(f); f.connect(g); g.connect(out); return { f, g }; });
   const dry = AC.createBiquadFilter(); dry.type = 'highpass'; dry.frequency.value = 600; const dryG = AC.createGain(); dryG.gain.value = 0.22; inp.connect(dry); dry.connect(dryG); dryG.connect(out);
   const lfo = AC.createOscillator(); lfo.frequency.value = 4; const lfoG = AC.createGain(); lfoG.gain.value = 0.22; lfo.connect(lfoG); lfoG.connect(wob.gain);
-  out.connect(wob); wob.connect(vol); vol.connect(master); crk.start(); hs.start(); lfo.start();
+  out.connect(wob); wob.connect(vol); vol.connect(ballBus); crk.start(); hs.start(); lfo.start();
   const R = { crk, crkG, hsLP, hsG, bands, lfo, vol, surf: null };
   R.setSurf = (name, now) => {
     if (R.surf === name) return; R.surf = name; const S = SURF[name] || SURF.tin;
@@ -124,9 +127,9 @@ function makeRoll() {
 function clack(vel, pitch = 1) {
   if (!AC) return; const t = AC.currentTime, a = Math.min(1, vel / 700), amp = 0.04 + 0.5 * a * a;
   const n = AC.createBufferSource(); n.buffer = white; const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2400 * pitch;
-  const g = AC.createGain(); g.gain.setValueAtTime(amp * 0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.022); n.connect(f); f.connect(g); g.connect(master); n.start(t, Math.random() * 1.5, 0.04);
+  const g = AC.createGain(); g.gain.setValueAtTime(amp * 0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.022); n.connect(f); f.connect(g); g.connect(ballBus); n.start(t, Math.random() * 1.5, 0.04);
   const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = (2500 + Math.random() * 900) * pitch;
-  const og = AC.createGain(); og.gain.setValueAtTime(amp * 0.22, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 + 0.07 * a); o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.16);
+  const og = AC.createGain(); og.gain.setValueAtTime(amp * 0.22, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 + 0.07 * a); o.connect(og); og.connect(ballBus); o.start(t); o.stop(t + 0.16);
 }
 const UNIT = 1.7; let lastClack = 0;
 function tone(f, dur, vol, type = 'sine', f2) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02); }
@@ -144,9 +147,64 @@ const snd = {
   whoosh(dur = 1.6) { if (!AC) return; const t = AC.currentTime, n = AC.createBufferSource(); n.buffer = white; n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.setValueAtTime(1600, t); f.frequency.exponentialRampToValueAtTime(90, t + dur); const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); n.connect(f); f.connect(g); g.connect(master); n.start(t); n.stop(t + dur + 0.1); },
   room() { if (AC) { const s = stage(); wetSend.gain.setTargetAtTime(idx === FLOORS.length - 1 ? 0.55 : s >= 9 ? 0.32 : s >= 5 ? 0.12 : 0.03, AC.currentTime, 0.4); } },
   bell(n) { const f = 523.25 * Math.pow(2, SCALE[n % SCALE.length] / 12); tone(f, 1.7, 0.26); tone(f * 2.76, 0.9, 0.08); tone(f * 5.4, 0.35, 0.035); },
-  drop() { clack(300, 0.6); tone(520, 0.55, 0.22, 'sine', 62); }, ding() { tone(1318.5, 0.16, 0.1); setTimeout(() => tone(1760, 0.3, 0.1), 90); }, coin() { tone(1568, 0.08, 0.12, 'square'); setTimeout(() => tone(2093, 0.22, 0.12, 'square'), 70); },
+  drop() { clack(300, 0.6); tone(520, 0.55, 0.22, 'sine', 62); }, ding() { if (spatialK() > 0.2) return spDing(); tone(1318.5, 0.16, 0.1); setTimeout(() => tone(1760, 0.3, 0.1), 90); }, coin() { tone(1568, 0.08, 0.12, 'square'); setTimeout(() => tone(2093, 0.22, 0.12, 'square'), 70); },
   ping(f, v) { tone(f, 0.13, v); }, honk() { tone(233, 0.24, 0.22, 'sawtooth', 180); tone(311, 0.24, 0.1, 'square', 240); }, hum(v) { if (AC) humG.gain.setTargetAtTime(v, AC.currentTime, 0.12); }
 };
+
+// ---------- headphones: sound around you ----------
+// There is no way for a page to know headphones are in, so it's a switch (title screen, menu, and the founder asks once).
+// With it on: the ball pans left and right with where it is. From the temptation on, things start arriving from around
+// you: notifications from every side, then him. The clown comes and goes, circling, a little closer each floor; footsteps
+// walk round behind you; the music leaves the middle of your head; an office murmurs; in the dark it drips. In the
+// oubliette he is right there, and each ring of the bell sends him further off. When it's only a toy again, it all stops.
+const TAU = Math.PI * 2;
+const SP = { t: 0, next: 30, visit: 0, dur: 0, a: 0, dir: 1, d0: 12, d1: 4, step: 45, drip: 0, crowd: null, cIn: null, cP: null };
+function pan3(dst, x = 0, y = 0, z = 0) { const p = AC.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1; p.maxDistance = 80; p.rolloffFactor = 1.1; setPos(p, x, y, z, true); p.connect(dst); return p; }
+function setPos(p, x, y, z, now) { if (p.positionX) { if (now) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else { const t = AC.currentTime; p.positionX.setTargetAtTime(x, t, 0.06); p.positionY.setTargetAtTime(y, t, 0.06); p.positionZ.setTargetAtTime(z, t, 0.06); } } else p.setPosition(x, y, z); }
+const around = (a, d, y = 0) => [Math.sin(a) * d, y, Math.cos(a) * d];   // a = 0 is straight behind you, d in metres
+const spot = (x, y, z) => pan3(spBus, x, y, z);
+const spatialK = () => (AC && S.phones && !S.muted && !S.free && started) ? clamp((stage() - 2) / 9, 0, 1) : 0;
+function osc(dst, type, f0, f1, at, dur, vol, att = 0.008) { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + att); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); g.connect(dst); o.start(at); o.stop(at + dur + 0.05); return o; }
+function nz(dst, type, fc, q, at, dur, vol, att = 0.005) { const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = white; n.loop = true; f.type = type; f.frequency.value = fc; f.Q.value = q; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + att); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); n.connect(f); f.connect(g); g.connect(dst); n.start(at, Math.random()); n.stop(at + dur + 0.05); return g; }
+// his voice: a giggle, a honk, a breath. lower the deeper you are.
+function giggle(dst, at, k) { const n = 4 + ((Math.random() * 3) | 0), f = 560 * (1 - 0.32 * k); for (let i = 0; i < n; i++) { const t = at + i * (0.13 + 0.03 * k), o = AC.createOscillator(), g = AC.createGain(), f1 = AC.createBiquadFilter(), f2 = AC.createBiquadFilter(), fb = f * Math.pow(0.94, i);
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(fb * 1.12, t); o.frequency.exponentialRampToValueAtTime(fb, t + 0.09); f1.type = f2.type = 'bandpass'; f1.frequency.value = 300; f2.frequency.value = 2300; f1.Q.value = 4; f2.Q.value = 6;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.14); } }
+function honk3(dst, at, k) { const p = 1 - 0.3 * k; osc(dst, 'sawtooth', 233 * p, 160 * p, at, 0.36 + 0.3 * k, 0.32, 0.02); osc(dst, 'square', 311 * p, 220 * p, at, 0.36 + 0.3 * k, 0.12, 0.02); }
+function breath(dst, at, dur, vol) { for (const [o, d] of [[0, dur * 0.45], [dur * 0.5, dur * 0.5]]) { const g = nz(dst, 'bandpass', o ? 520 : 760, 0.9, at + o, d, vol, d * 0.55); g.gain.cancelScheduledValues(at + o); g.gain.setValueAtTime(0.0001, at + o); g.gain.exponentialRampToValueAtTime(vol, at + o + d * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, at + o + d); } }
+function whisper(dst, at) { let t = at; const n = 6 + ((Math.random() * 5) | 0); for (let i = 0; i < n; i++) { const d = 0.05 + Math.random() * 0.12; nz(dst, 'bandpass', 2600 + Math.random() * 1800, 1.4, t, d, 0.16 + Math.random() * 0.1, 0.01); t += d + 0.02 + (Math.random() < 0.2 ? 0.16 : 0); } }
+function spDing() { const t = AC.currentTime, k = spatialK(), [x, y, z] = around(Math.random() * TAU, 1.5 + Math.random() * 3 * (1 - k), Math.random() * 1.6 - 0.4), p = spot(x, y, z); osc(p, 'sine', 1318.5, 1318.5, t, 0.16, 0.12); osc(p, 'sine', 1760, 1760, t + 0.09, 0.3, 0.12);
+  if (k > 0.5 && Math.random() < k) { const side = Math.random() < 0.5 ? -1 : 1; whisper(spot(0.32 * side, 0.08, 0.12), t + 0.5); } }
+function steps(k) { const t = AC.currentTime, n = 8 + ((Math.random() * 6) | 0), a0 = -1.4 + Math.random() * 0.4, dir = Math.random() < 0.5 ? 1 : -1, r0 = 6 - 3 * k;
+  for (let i = 0; i < n; i++) { const u = i / (n - 1), [x, y, z] = around(dir * (a0 + 2.8 * u), r0 - 1.5 * k * Math.sin(Math.PI * u), -1.6), p = spot(x, y, z), at = t + i * (0.58 - 0.08 * k); osc(p, 'sine', 120, 46, at, 0.16, 0.55); nz(p, 'lowpass', 380, 0.7, at, 0.07, 0.25); } }
+function drip() { const t = AC.currentTime, [x, y, z] = around(Math.random() * TAU, 2 + Math.random() * 6, Math.random() * 3 - 1), p = spot(x, y, z), f = 900 + Math.random() * 900; osc(p, 'sine', f * 1.6, f, t, 0.07, 0.16); osc(p, 'sine', f * 1.6, f, t + 0.19, 0.07, 0.05); }
+function crowd(level) {
+  if (!SP.crowd) { if (!level) return; SP.crowd = [0, 1, 2, 3].map(i => { const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), m = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(); n.buffer = white; n.loop = true; f.type = 'bandpass'; f.frequency.value = 380 + i * 160; f.Q.value = 1.4; g.gain.value = 0; m.gain.value = 0.5; lfo.frequency.value = 3.1 + i * 0.7; lg.gain.value = 0.5; lfo.connect(lg); lg.connect(m.gain);
+    const p = pan3(spBus, ...around(i * TAU / 4 + 0.6, 5)); n.connect(f); f.connect(m); m.connect(g); g.connect(p); n.start(); lfo.start(); return { g, p, a: i * TAU / 4 + 0.6 }; }); }
+  const t = AC.currentTime; for (const c of SP.crowd) { c.g.gain.setTargetAtTime(level, t, 1.2); if (level) setPos(c.p, ...around(c.a + SP.t * 0.04, 4.5 + Math.sin(SP.t * 0.2 + c.a) * 1.2, Math.sin(c.a) * 0.4)); }
+}
+function loom(k) {   // a visit: he arrives somewhere behind you, giggles, circles in closer, honks, breathes, and goes
+  if (!SP.cIn) { SP.cIn = AC.createGain(); SP.cIn.gain.value = 1.7; SP.cP = pan3(spBus, 0, 0, 20); SP.cIn.connect(SP.cP); }
+  const t = AC.currentTime, last = idx === FLOORS.length - 1; SP.dur = last ? 9 : 6 + 5 * k; SP.visit = SP.dur; SP.a = (Math.random() - 0.5) * 2.6; SP.dir = Math.random() < 0.5 ? 1 : -1; SP.d0 = lerp(16, 3, k); SP.d1 = lerp(8, 0.55, k);
+  setPos(SP.cP, ...around(SP.a, SP.d0), true); giggle(SP.cIn, t + 0.25, k); honk3(SP.cIn, t + SP.dur * 0.45, k); if (k > 0.3) breath(SP.cIn, t + SP.dur * 0.62, 2.6, 0.25 + 0.3 * k); if (k > 0.75) giggle(SP.cIn, t + SP.dur * 0.88, k);
+}
+function spatial(dt) {
+  if (!AC) return; const t = AC.currentTime, on = S.phones && !S.muted, s = stage(), k = spatialK(); SP.t += dt;
+  if (ballBus.pan) ballBus.pan.setTargetAtTime(on && cur && typeof cur.bx === 'number' && isFinite(cur.bx) ? clamp(cur.bx, -1, 1) * 0.7 : 0, t, 0.05);
+  const mw = k ? clamp((s - 8) / 3, 0, 1) : 0; musDry.gain.setTargetAtTime(1 - mw, t, 0.6); musWet.gain.setTargetAtTime(mw * 1.6, t, 0.6); if (mw) setPos(musP, ...around(SP.t * TAU / 26, 2.4, 0.4 * Math.sin(SP.t * 0.3)));
+  crowd(k && s >= 9 && s < 12 && !busy ? 0.05 * clamp((s - 8) / 3, 0, 1) : 0);
+  if (!k || busy) return;
+  if (FLOORS[idx].quiet && (SP.drip -= dt) < 0) { SP.drip = 1 + Math.random() * 3; drip(); }
+  if (s >= 3) {
+    if (SP.visit > 0) { SP.visit -= dt; const u = 1 - SP.visit / SP.dur, d = u < 0.75 ? lerp(SP.d0, SP.d1, Math.sin(Math.PI / 2 * u / 0.75)) : lerp(SP.d1, SP.d0 * 1.4, (u - 0.75) / 0.25); SP.a += SP.dir * dt * (0.3 + 0.6 * k); setPos(SP.cP, ...around(SP.a, d, -0.1 + 0.25 * Math.sin(SP.t * 1.7))); }
+    else if ((SP.next -= dt) < 0) { loom(k); SP.next = (idx === FLOORS.length - 1 ? 3 : lerp(50, 10, k)) * (0.7 + 0.6 * Math.random()); }
+  }
+  if (s >= 7 && (SP.step -= dt) < 0) { steps(k); SP.step = lerp(55, 22, k) * (0.7 + 0.6 * Math.random()); }
+}
+const lerp = (a, b, u) => a + (b - a) * u;
+function phonesTest() { audioInit(); if (AC.state === 'suspended') AC.resume(); const t = AC.currentTime + 0.05; osc(pan3(master, -1.6, 0, 0), 'sine', 1046.5, 1046.5, t, 0.25, 0.2); osc(pan3(master, 1.6, 0, 0), 'sine', 1568, 1568, t + 0.32, 0.3, 0.2); giggle(pan3(master, 0, 0, 3), t + 0.8, 0); }
+const phonesLabel = () => { const on = !!S.phones; $('#mPhones').textContent = 'Headphones (sound around you): ' + (on ? 'on' : 'off'); const b = $('#phonesBtn'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = on ? '🎧 headphones on <i>✓</i>' : '🎧 wearing headphones? <i>tap</i>'; } };
+function setPhones(v) { S.phones = !!v; save(); phonesLabel(); if (S.phones) phonesTest(); }
 
 // stock music. it arrives with the app: four chords and a clap, a little faster and louder every stage, and it never resolves.
 const CH = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], mf = m => 440 * Math.pow(2, (m - 69) / 12); let musT = 0, musN = 0;
@@ -193,9 +251,9 @@ function you(dt) {
   el.style.backgroundImage = `url(${ASSET}heads_${half ? 'half' : 'turn'}.webp)`; el.style.backgroundSize = half ? '700% 100%' : '700% 600%'; el.style.backgroundPosition = `${col / 6 * 100}% ${half ? 0 : 20}%`; el.style.opacity = 0.04 + 0.13 * L;
   const av = $('#hAv'); av.style.backgroundImage = el.style.backgroundImage; av.style.backgroundSize = half ? '700% 100%' : '700% 600%'; av.style.backgroundPosition = half ? '50% 0' : '50% 20%';
 }
-function toast(text, kind) {
+function toast(text, kind, ms = 3600, extra) {
   const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); if (kind === 'ball') el.textContent = text; else { const av = document.createElement('i'); av.className = 'av'; av.style.cssText = $('#hAv').style.cssText; const d = document.createElement('div'), b = document.createElement('b'); b.textContent = stage() >= 9 ? `You (${2 + ((Math.random() * 40) | 0)}) · Founder & CEO` : 'You · Founder & CEO'; d.append(b, text); el.append(av, d); snd.ding(); }
-  const box = $('#toasts'); box.append(el); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3600);
+  const box = $('#toasts'); box.append(el); while (box.children.length > 2) { const old = [...box.children].find(e => !e.classList.contains('keep')) || box.firstChild; old.remove(); } if (extra) { el.querySelector('div') ? el.querySelector('div').append(extra) : el.append(extra); el.style.pointerEvents = 'auto'; } setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, ms);
 }
 function label(text) { const l = $('#label'); l.textContent = text; l.classList.add('on'); clearTimeout(label.t); label.t = setTimeout(() => l.classList.remove('on'), 5200); }
 async function fadeTo(v, ms, col) { const f = $('#fade'); if (col) f.style.background = col; f.style.transition = `opacity ${ms}ms`; f.style.opacity = v; await wait(ms); }
@@ -242,7 +300,7 @@ async function solve() {
 function netFx() { const on = netAllow ? 1 : 0; $('#ihDark').style.opacity = NET.depth * on; card.style.filter = NET.palette * on > 0.01 ? `hue-rotate(${Math.round(NET.palette * 330)}deg) saturate(${(1 + NET.palette * 0.6).toFixed(2)})` : ''; }
 const trigs = {}, TRIG = {
   glitch: () => { IH.glT = performance.now() / 1000; }, pulse: () => { $('#ihFlash').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 480, easing: 'ease-out' }); snd.bell(7); },
-  summon: () => { IH.faceT = performance.now() / 1000; snd.honk(); }, speak: () => toast(pick(stage() >= 9 ? DEEP : YOU)), honk: () => snd.honk(), bell: () => snd.bell((Math.random() * 11) | 0), portal: () => { IH.portal = true; }
+  summon: () => { IH.faceT = performance.now() / 1000; if (spatialK()) { SP.visit = 0; SP.next = 0; } else snd.honk(); }, speak: () => toast(pick(stage() >= 9 ? DEEP : YOU)), honk: () => snd.honk(), bell: () => snd.bell((Math.random() * 11) | 0), portal: () => { IH.portal = true; }
 };
 function setNet(id, v) {
   if (!netAllow) return; v = clamp(+v || 0, 0, 1);
@@ -280,9 +338,11 @@ function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (!cur) return;
   input(dt); if (started) cur.update(dt); render(now); you(dt); const dk = Math.exp(-dt * 3); IH.flinch *= dk; IH.fall *= dk;
   const s = stage(); if (s >= 1) { const e = (now - t0) / 1000; $('#hTimer').textContent = `${(e / 60) | 0}:${(e % 60).toFixed(1).padStart(4, '0')}`; }
-  music(); const pr = s >= 6 ? clamp(((now - t0) / 1000 - 12) / 45 + S.solves * 0.12, 0, 1) : 0;   // the same app, settling over whatever this floor was
+  music(); spatial(dt); const pr = s >= 6 ? clamp(((now - t0) / 1000 - 12) / 45 + S.solves * 0.12, 0, 1) : 0;   // the same app, settling over whatever this floor was
   if (pr !== prod && (Math.abs(pr - prod) > 0.02 || pr === 0 || pr === 1)) { prod = pr; skin.style.opacity = prod; skin.lastElementChild.style.pointerEvents = prod > 0.5 ? 'auto' : 'none'; }
-  if (started) stickers(dt); tt += dt; if (s >= 5 && started && !busy && tt > 11 && idx !== FLOORS.length - 1) { tt = 0; toast(pick(s >= 9 ? DEEP : YOU)); }
+  if (started) stickers(dt); tt += dt;
+  if (s >= 5 && started && !busy && tt > 6 && !S.phones && !S.askedPhones && !S.free) { S.askedPhones = true; save(); tt = 0; const b = document.createElement('button'); b.className = 'tbtn'; b.textContent = '🎧 They’re on'; b.onclick = () => { setPhones(true); b.textContent = '🎧 Good.'; b.disabled = true; }; toast('This is better with headphones. Trust me.', 'keep', 9000, b); }
+  if (s >= 5 && started && !busy && tt > 11 && idx !== FLOORS.length - 1) { tt = 0; toast(pick(s >= 9 ? DEEP : YOU)); }
 }
 
 // ---------- buttons ----------
@@ -291,6 +351,7 @@ document.querySelectorAll('#hCookie button').forEach(b => { b.onclick = () => { 
 $('#hPro').onclick = () => toast('Pro is on the roadmap. Everything is on the roadmap.'); $('#hChat').onclick = solve;
 let taps = 0; $('#dot').onclick = () => { taps++; $('#menu').classList.add('on'); $('#jump').classList.toggle('on', debug || taps >= 5); $('#mSound').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); };
 $('#mClose').onclick = () => $('#menu').classList.remove('on');
+$('#mPhones').onclick = () => setPhones(!S.phones); if ($('#phonesBtn')) $('#phonesBtn').onclick = () => setPhones(!S.phones); phonesLabel();
 $('#mSound').onclick = () => { S.muted = !S.muted; if (AC) master.gain.value = S.muted ? 0 : 0.9; save(); $('#mSound').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); };
 const fxLabel = () => { FXOFF.on = !S.calm; $('#mFx').textContent = 'Picture effects: ' + (S.calm ? 'off' : 'on'); }; $('#mFx').onclick = () => { S.calm = !S.calm; save(); fxLabel(); }; fxLabel();
 $('#mLevel').onclick = () => { level(); $('#menu').classList.remove('on'); };
@@ -309,4 +370,4 @@ if (BACK) { const q = s => $('#title ' + s); q('.kicker').textContent = '★  YO
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back out of the old tin with the browser's own button
 setupHands(); load(S.i); requestAnimationFrame(frame);
 // for tests: drive the tilt by hand and step the floor without waiting for frames
-window.__bh = { NET, IH, setNet, get hands() { return hands; }, get audio() { return { AC, master, roll: steelRoll, wet: wetSend }; }, S, E, FLOORS, FXOFF, tilt, grav, load, next, solve, hud, get cur() { return cur; }, get idx() { return idx; }, get busy() { return busy; }, get stage() { return stage(); }, set bot(v) { bot = v; started = true; }, step(dt, n = 1) { for (let i = 0; i < n; i++) cur.update(dt); } };
+window.__bh = { SP, spatialK, setPhones, NET, IH, setNet, get hands() { return hands; }, get audio() { return { AC, master, roll: steelRoll, wet: wetSend, spBus }; }, S, E, FLOORS, FXOFF, tilt, grav, load, next, solve, hud, get cur() { return cur; }, get idx() { return idx; }, get busy() { return busy; }, get stage() { return stage(); }, set bot(v) { bot = v; started = true; }, step(dt, n = 1) { for (let i = 0; i < n; i++) cur.update(dt); } };
