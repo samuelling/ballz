@@ -75,8 +75,18 @@ card.addEventListener('pointerdown', e => { if (!motion) dragAt(e); }); card.add
 
 // ---------- sound ----------
 let AC = null, master, humG, musG, noiseBuf, white, steelRoll, wetSend, ballBus, spBus, musDry, musWet, musP;
+// iPhone: Safari treats web sound as "ambient", so the ring/silent switch mutes it. Ask for "playback" (iOS 17+);
+// on older iOS, a silent looping <audio> started from the tap does the same. And the motion-permission prompt can
+// interrupt the sound engine, so any later touch picks it back up.
+function iosAudio() {
+  try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) {}
+  try { if (iosAudio.el) return; const n = 4000, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    const a = iosAudio.el = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.loop = true; a.setAttribute('playsinline', ''); a.play().catch(() => {}); } catch (e) {}
+}
+['pointerdown', 'touchend', 'click'].forEach(t => addEventListener(t, () => { if (AC && AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); }, { capture: true, passive: true }));
 function audioInit() {
-  if (AC) return; AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = S.muted ? 0 : 0.9; const lim = AC.createDynamicsCompressor(); master.connect(lim); lim.connect(AC.destination);
+  if (AC) { if (AC.state !== 'running') AC.resume().catch(() => {}); return; } iosAudio(); AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = S.muted ? 0 : 0.9; const lim = AC.createDynamicsCompressor(); master.connect(lim); lim.connect(AC.destination);
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = l * 2.2; }
   noiseBuf = nb; musG = AC.createGain(); musG.gain.value = 0;
   // headphones: the ball pans with where it is; the music and everything else can leave the middle of your head
@@ -369,11 +379,11 @@ $('#mOver').onclick = () => { Object.assign(S, { i: 0, solves: 0, coins: 0, play
 FLOORS.forEach((f, i) => { const b = document.createElement('button'); b.textContent = `${i + 1} ${f.name}`; b.onclick = () => { S.free = false; load(i); $('#menu').classList.remove('on'); }; $('#jump').append(b); });
 $('#startBtn').onclick = async () => {
   const ti = $('#title'); ti.style.opacity = 0; ti.style.pointerEvents = 'none'; setTimeout(() => ti.remove(), 520); audioInit(); if (AC.state === 'suspended') AC.resume(); snd.bell(0); setTimeout(() => snd.bell(4), 130); setTimeout(() => snd.honk(), 60);
-  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { if (await DeviceOrientationEvent.requestPermission() === 'granted') addEventListener('deviceorientation', onOri); } else addEventListener('deviceorientation', onOri); } catch (e) {}
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { if (await DeviceOrientationEvent.requestPermission() === 'granted') addEventListener('deviceorientation', onOri); if (AC && AC.state !== 'running') AC.resume().catch(() => {}); } else addEventListener('deviceorientation', onOri); } catch (e) {}
   try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   setTimeout(level, 350); started = true; t0 = performance.now();
 };
-document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
+document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume().catch(() => {}); if (iosAudio.el) document.hidden ? iosAudio.el.pause() : iosAudio.el.play().catch(() => {}); });
 new ResizeObserver(size).observe(card);
 
 if (BACK) { const q = s => $('#title ' + s); q('.kicker').textContent = '★  YOU CLIMBED BACK OUT  ★'; $('#startBtn').textContent = 'CARRY ON'; q('.intro').innerHTML = '*that was the old tin. it’s still down there.<br>where were we.'; document.querySelectorAll('#title .burst').forEach(e => e.remove()); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }

@@ -2266,9 +2266,19 @@ addEventListener('keyup', e => { keys[e.key] = false; });
 
 // ---------- audio & haptics ----------
 let AC = null, master = null, musicBus = null, noiseBuf = null, roll = null, wetSend = null;
+// iPhone: Safari treats web sound as "ambient", so the ring/silent switch mutes it. Ask for "playback" (iOS 17+);
+// on older iOS, a silent looping <audio> started from the tap does the same. And the motion-permission prompt can
+// interrupt the sound engine, so any later touch picks it back up.
+function iosAudio() {
+  try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) {}
+  try { if (iosAudio.el) return; const n = 4000, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    const a = iosAudio.el = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.loop = true; a.setAttribute('playsinline', ''); a.play().catch(() => {}); } catch (e) {}
+}
+['pointerdown', 'touchend', 'click'].forEach(t => addEventListener(t, () => { if (AC && AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); }, { capture: true, passive: true }));
 function initAudio() {
   if (AC) { if (AC.state !== 'running') AC.resume().catch(() => {}); return; }
-  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  iosAudio(); try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   master = AC.createGain(); master.gain.value = muted ? 0 : 0.9;
   const lim = AC.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 6; lim.attack.value = 0.003; lim.release.value = 0.15; master.connect(lim); lim.connect(AC.destination);
   musicBus = AC.createGain(); musicBus.gain.value = 0.7; musicBus.connect(master);
@@ -2634,6 +2644,7 @@ $('#startBtn').addEventListener('click', () => {
   try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') p = DeviceOrientationEvent.requestPermission(); } catch (e) { p = Promise.reject(e); }
   initAudio(); wake(); setTimeout(() => { sfxWin(0); sfxHonk(1.2); }, 60);
   const check = () => setTimeout(() => { if (!motionOK) noMotion(); }, 1300);
+  if (p) p.finally(() => { if (AC && AC.state !== 'running') AC.resume().catch(() => {}); }).catch(() => {});
   if (p) p.then(r => { if (r === 'granted') { listenMotion(); check(); } else noMotion(); }).catch(() => noMotion());
   else if ('DeviceOrientationEvent' in window) { listenMotion(); check(); } else noMotion();
   $('#title').classList.remove('show'); state = 'play'; enterFloor(floorIdx);
