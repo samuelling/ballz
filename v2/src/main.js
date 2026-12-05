@@ -226,7 +226,7 @@ const ROLLY = { 9: 'Hi! I’m Rolly ✨ Want me to play for you?', 10: 'I can pl
 const TABS = [[8, ['🏠', '👁', '✨', '🦷', '👤'], ['Home', 'Explore', 'AI', 'Wallet', 'You']], [10, ['👁', '🦷', '🤡', '🦷', '👁'], ['You', 'You', 'You', 'You', 'You']], [12, ['🤡', '🤡', '🤡', '🤡', '🤡'], ['', '', '', '', '']]];
 // the app does not hold together all the way down
 function rot(s) {
-  const b = document.body; b.classList.toggle('w1', s >= 8); b.classList.toggle('w2', s >= 10); if (s >= 9) $('#hChat').textContent = ROLLY[Math.min(12, s)];
+  const b = document.body; b.classList.toggle('w1', s >= 8); b.classList.toggle('w2', s >= 10); if (s >= 9) $('#hChat').firstChild.nodeValue = ROLLY[Math.min(12, s)];
   for (const [at, ic, lb] of TABS) if (s >= at) document.querySelectorAll('#hTabs span').forEach((e, i) => { e.firstChild.nodeValue = ic[i]; e.lastChild.textContent = lb[i]; });
   if (s < 8) document.querySelectorAll('#hTabs span').forEach((e, i) => { e.firstChild.nodeValue = ['🏠', '🧭', '✨', '👛', '👤'][i]; e.lastChild.textContent = ['Home', 'Explore', 'AI', 'Wallet', 'You'][i]; });
   if (s >= 10) $('#hLvl').textContent = s >= 11 ? 'THERE IS NO LEVEL' : 'LEVEL ∞ OF ∞'; $('#hPro').firstElementChild.nextSibling.nodeValue = s >= 10 ? ' unlock 2× you ' : ' unlock 2× gravity ';
@@ -237,10 +237,10 @@ const TOY = ['That bell isn’t on the roadmap.', 'Why are you playing with that
 // the longer you stay on a floor, the more of the app gets stuck onto it
 const STK = ['✨ New', 'Rate this floor ★★★★★', 'Invite 3 friends', '🔥 Trending', 'Sponsored', 'Try Pro free', 'Share your run', 'Tap to learn more', 'Enable notifications'];
 let stkT = 0; const stkMax = () => clamp(stage() - 5, 0, 5);
-function stickers(dt) { stkT += dt; if (stkT < 8 || busy) return; stkT = 0; if (card.querySelectorAll('.stk').length >= stkMax()) return; const el = document.createElement('button'); el.className = 'stk'; const sv = stage() >= 9 && Math.random() < 0.45; el.textContent = sv ? '✨ Solve' : pick(STK) + '  ×'; el.style.left = (5 + Math.random() * 50) + '%'; el.style.top = (8 + Math.random() * 74) + '%'; el.style.transform = `rotate(${((Math.random() - 0.5) * 8).toFixed(1)}deg)`; el.onclick = () => { el.remove(); if (sv) solve(); }; card.append(el); }
+function stickers(dt) { stkT += dt; if (stkT < 8 || busy || S.nopop) return; stkT = 0; if (card.querySelectorAll('.stk').length >= stkMax()) return; const el = document.createElement('button'); el.className = 'stk'; const sv = stage() >= 9 && Math.random() < 0.45; el.textContent = sv ? '✨ Solve' : pick(STK) + '  ×'; el.style.left = (5 + Math.random() * 50) + '%'; el.style.top = (8 + Math.random() * 74) + '%'; el.style.transform = `rotate(${((Math.random() - 0.5) * 8).toFixed(1)}deg)`; el.onclick = () => { el.remove(); if (sv) solve(); }; if (sv) xOut(el, () => el.remove()); card.append(el); }
 function hud() {
   const s = stage(), b = document.body; b.classList.toggle('p1', s >= 5); b.classList.toggle('p2', s >= 7); b.classList.toggle('p3', s >= 10);
-  document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', s >= +e.dataset.s && !e.dataset.off)); card.querySelectorAll('.stk').forEach((e, i) => { if (i >= stkMax()) e.remove(); }); if (FLOORS[idx].noKpi) $('#hKpi').classList.remove('on');
+  document.querySelectorAll('[data-s]').forEach(e => e.classList.toggle('on', s >= +e.dataset.s && !e.dataset.off && !(S.nopop && e.classList.contains('pop')))); card.querySelectorAll('.stk').forEach((e, i) => { if (i >= stkMax()) e.remove(); }); if (FLOORS[idx].noKpi) $('#hKpi').classList.remove('on');
   $('#hName').textContent = FLOORS[idx].name + (s >= 7 ? '™' : ''); $('#hLvl').textContent = FLOORS[idx].end && idx === FLOORS.length - 1 ? 'LEVEL ∞ OF ∞' : `LEVEL ${idx + 1} OF ∞`; $('#hBar i').style.width = Math.min(96, 8 + idx * 6) + '%';
   $('#hCoin').textContent = s >= 5 ? `$${(S.coins * 1.2).toFixed(1)}K ARR` : `● ${S.coins}`; $('#hStreak').textContent = `🔥 ${S.streak}`; $('#hRank').textContent = `#${(48201 - S.coins * 137 - idx * 911).toLocaleString('en-US')}`; $('#kMrr').innerHTML = `$${(S.coins * 100).toLocaleString('en-US')} <em>▲ ${S.solves * 40 + 12}%</em>`; rot(s);
 }
@@ -252,8 +252,9 @@ function you(dt) {
   const av = $('#hAv'); av.style.backgroundImage = el.style.backgroundImage; av.style.backgroundSize = half ? '700% 100%' : '700% 600%'; av.style.backgroundPosition = half ? '50% 0' : '50% 20%';
 }
 function toast(text, kind, ms = 3600, extra) {
+  if (S.nopop && kind !== 'ball') return;
   const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); if (kind === 'ball') el.textContent = text; else { const av = document.createElement('i'); av.className = 'av'; av.style.cssText = $('#hAv').style.cssText; const d = document.createElement('div'), b = document.createElement('b'); b.textContent = stage() >= 9 ? `You (${2 + ((Math.random() * 40) | 0)}) · Founder & CEO` : 'You · Founder & CEO'; d.append(b, text); el.append(av, d); snd.ding(); }
-  const box = $('#toasts'); box.append(el); while (box.children.length > 2) { const old = [...box.children].find(e => !e.classList.contains('keep')) || box.firstChild; old.remove(); } if (extra) { el.querySelector('div') ? el.querySelector('div').append(extra) : el.append(extra); el.style.pointerEvents = 'auto'; } setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, ms);
+  const box = $('#toasts'); box.append(el); while (box.children.length > 2) { const old = [...box.children].find(e => !e.classList.contains('keep')) || box.firstChild; old.remove(); } if (extra) { el.querySelector('div') ? el.querySelector('div').append(extra) : el.append(extra); } if (kind !== 'ball') { el.style.pointerEvents = 'auto'; xOut(el, () => el.remove()); } setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, ms);
 }
 function label(text) { const l = $('#label'); l.textContent = text; l.classList.add('on'); clearTimeout(label.t); label.t = setTimeout(() => l.classList.remove('on'), 5200); }
 async function fadeTo(v, ms, col) { const f = $('#fade'); if (col) f.style.background = col; f.style.transition = `opacity ${ms}ms`; f.style.opacity = v; await wait(ms); }
@@ -284,7 +285,7 @@ function size() { const w = card.clientWidth, h = card.clientHeight; if (!w || !
 function load(i) {
   if (cur) { if (cur.dispose) cur.dispose(); dispose(cur.scene); } card.querySelectorAll('.stk').forEach(e => e.remove()); stkT = 0; cv.style.filter = ''; $('#badge').textContent = ''; $('#label').classList.remove('on'); snd.hum(0); snd.roll(0);
   idx = S.i = clamp(i, 0, FLOORS.length - 1); if (idx !== FLOORS.length - 1) peel = null; save(); document.querySelectorAll('[data-off]').forEach(e => delete e.dataset.off);
-  IH.portal = false; IH.since = performance.now(); cur = FLOORS[idx].make(E); t0 = performance.now(); hud(); size(); snd.room();
+  IH.portal = false; IH.since = performance.now(); skinShut = false; cur = FLOORS[idx].make(E); t0 = performance.now(); hud(); size(); snd.room();
 }
 async function next() {
   if (busy) return; busy = true; snd.drop(); S.streak++; const from = idx; let n = from + 1; if (n >= FLOORS.length || (S.free && FLOORS[n].end)) n = 0;
@@ -333,13 +334,14 @@ if (bc) {
 }
 
 // ---------- the loop ----------
-let last = 0, tt = 0, prod = -1; const skin = $('#skin');
+let last = 0, tt = 0, prod = -1, skinShut = false; const skin = $('#skin');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (!cur) return;
   input(dt); if (started) cur.update(dt); render(now); you(dt); const dk = Math.exp(-dt * 3); IH.flinch *= dk; IH.fall *= dk;
   const s = stage(); if (s >= 1) { const e = (now - t0) / 1000; $('#hTimer').textContent = `${(e / 60) | 0}:${(e % 60).toFixed(1).padStart(4, '0')}`; }
-  music(); spatial(dt); const pr = s >= 6 ? clamp(((now - t0) / 1000 - 12) / 45 + S.solves * 0.12, 0, 1) : 0;   // the same app, settling over whatever this floor was
-  if (pr !== prod && (Math.abs(pr - prod) > 0.02 || pr === 0 || pr === 1)) { prod = pr; skin.style.opacity = prod; skin.lastElementChild.style.pointerEvents = prod > 0.5 ? 'auto' : 'none'; }
+  music(); spatial(dt); let pr = s >= 6 ? clamp(((now - t0) / 1000 - 12) / 45 + S.solves * 0.12, 0, 1) : 0;   // the same app, settling over whatever this floor was
+  if (S.nopop || skinShut) pr = 0;
+  if (pr !== prod && (Math.abs(pr - prod) > 0.02 || pr === 0 || pr === 1)) { prod = pr; skin.style.opacity = prod; skin.querySelector('.sk3').style.pointerEvents = prod > 0.5 ? 'auto' : 'none'; skin.querySelector('.xx').style.pointerEvents = prod > 0.08 ? 'auto' : 'none'; }
   if (started) stickers(dt); tt += dt;
   if (s >= 5 && started && !busy && tt > 6 && !S.phones && !S.askedPhones && !S.free) { S.askedPhones = true; save(); tt = 0; const b = document.createElement('button'); b.className = 'tbtn'; b.textContent = '🎧 They’re on'; b.onclick = () => { setPhones(true); b.textContent = '🎧 Good.'; b.disabled = true; }; toast('This is better with headphones. Trust me.', 'keep', 9000, b); }
   if (s >= 5 && started && !busy && tt > 11 && idx !== FLOORS.length - 1) { tt = 0; toast(pick(s >= 9 ? DEEP : YOU)); }
@@ -349,6 +351,14 @@ function frame(now) {
 $('#hSolve').onclick = solve; skin.lastElementChild.onclick = solve; $('#hReset').onclick = () => { if (!busy) { S.streak = 0; load(idx); } };
 document.querySelectorAll('#hCookie button').forEach(b => { b.onclick = () => { $('#hCookie').dataset.off = 1; hud(); }; });
 $('#hPro').onclick = () => toast('Pro is on the roadmap. Everything is on the roadmap.'); $('#hChat').onclick = solve;
+// ---------- the ×es ----------
+// Every pop-up can be closed, so you can play. It stays closed for this floor, then the product tries again on the next.
+// "Pop-ups: keep them out" in the menu keeps them all away for good.
+function xOut(el, close) { const x = document.createElement('x-close'); x.className = 'xx'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Close'); x.textContent = '×'; x.onclick = x.ontouchend = e => { e.preventDefault(); e.stopPropagation(); close(); snd.ping && snd.ping(660, 0.04); }; el.append(x); }
+for (const id of ['hPro', 'hChat', 'hTabs', 'hCookie', 'hKpi']) { const e = $('#' + id); e.classList.add('pop'); xOut(e, () => { e.dataset.off = 1; hud(); }); }
+xOut(skin, () => { skinShut = true; });
+const popLabel = () => { $('#mPop').textContent = 'Pop-ups: ' + (S.nopop ? 'kept out' : 'let in'); };
+$('#mPop').onclick = () => { S.nopop = !S.nopop; save(); popLabel(); if (S.nopop) { card.querySelectorAll('.stk').forEach(e => e.remove()); $('#toasts').replaceChildren(); } hud(); }; popLabel();
 let taps = 0; $('#dot').onclick = () => { taps++; $('#menu').classList.add('on'); $('#jump').classList.toggle('on', debug || taps >= 5); $('#mSound').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); };
 $('#mClose').onclick = () => $('#menu').classList.remove('on');
 $('#mPhones').onclick = () => setPhones(!S.phones); if ($('#phonesBtn')) $('#phonesBtn').onclick = () => setPhones(!S.phones); phonesLabel();

@@ -63,6 +63,10 @@
   @keyframes jit { 0%,100% { transform:rotate(-1.2deg) translateY(0); } 50% { transform:rotate(1.4deg) translateY(1.5px); } } @keyframes hue { to { filter:hue-rotate(360deg); } } @keyframes melt { 0%,100% { transform:skewX(0) scaleY(1); } 50% { transform:skewX(-5deg) scaleY(1.06); } }
   body.w1 .chip { animation:jit 2.3s infinite ease-in-out; } body.w1 .chip:nth-child(2n) { animation-duration:1.7s; animation-direction:reverse; } body.w1 #hTabs span:nth-child(2n) { animation:jit 3.1s infinite; }
   body.w2 #hud, body.w2 #foot { animation:hue 14s linear infinite; } body.w2 #hTop b, body.w2 #hName { animation:melt 3.7s infinite ease-in-out; display:inline-block; } body.w2 #hPro { animation:jit 1.1s infinite; }
+  .pop, .toast, .stk, #skin { position:relative; } #hKpi, #skin, .stk { position:absolute; }
+  .xx { position:absolute; top:-9px; right:-9px; z-index:4; width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#1e1033; color:#fff; font:700 15px/1 system-ui, sans-serif; box-shadow:0 2px 6px rgba(0,0,0,.4); cursor:pointer; pointer-events:auto; }
+  .xx::before { content:''; position:absolute; inset:-9px; }   /* a finger-sized target */
+  #skin .xx { top:auto; bottom:12px; right:12px; } #hKpi .xx { top:8px; right:8px; } .toast .xx { top:-6px; right:-6px; } .stk .xx { top:-11px; right:-11px; width:20px; height:20px; font-size:13px; }
   .stk { position:absolute; z-index:2; border:0; background:#fff; color:#4c1d95; font:700 11px Inter,sans-serif; padding:5px 9px; border-radius:99px; box-shadow:0 4px 14px rgba(0,0,0,.35); white-space:nowrap; }
   #toasts { position:absolute; left:10px; right:10px; top:calc(env(safe-area-inset-top) + 54px); z-index:5; display:flex; flex-direction:column; gap:6px; pointer-events:none; }
   .toast { display:flex; gap:9px; align-items:center; background:rgba(250,250,255,.96); color:#1e1033; border-radius:16px; padding:8px 12px; font-size:13px; font-weight:500; box-shadow:0 8px 24px rgba(0,0,0,.35); animation:tin .35s both; }
@@ -154,7 +158,7 @@
 <div id="fade"><div id="line"></div></div>
 <button id="dot" aria-label="Menu"></button>
 <div id="ihMark"></div>
-<div id="menu"><div><button id="mSound">Sound: on</button><button id="mPhones">Headphones (sound around you): off</button><button id="mFx">Picture effects: on</button><button id="mLevel">Hold it level, then tap here</button><button id="mOver">Start over</button><div id="ihWrap" hidden><b>Invisible Hands</b><div id="ihBox"></div><p class="fine">Lets someone, somewhere else, push your tin around and haunt it: start a room and send them the link. The same rooms work on the sites of the <a href="https://linglab.org/chamber/" target="_blank" rel="noopener">Meridian Chamber of Commerce</a>, and follow you through a portal to the old tin.</p></div><div id="jump"></div><button id="mClose">Back</button></div></div>
+<div id="menu"><div><button id="mSound">Sound: on</button><button id="mPhones">Headphones (sound around you): off</button><button id="mFx">Picture effects: on</button><button id="mPop">Pop-ups: let in</button><button id="mLevel">Hold it level, then tap here</button><button id="mOver">Start over</button><div id="ihWrap" hidden><b>Invisible Hands</b><div id="ihBox"></div><p class="fine">Lets someone, somewhere else, push your tin around and haunt it: start a room and send them the link. The same rooms work on the sites of the <a href="https://linglab.org/chamber/" target="_blank" rel="noopener">Meridian Chamber of Commerce</a>, and follow you through a portal to the old tin.</p></div><div id="jump"></div><button id="mClose">Back</button></div></div>
 <div id="title" class="overlay show flashy">
   <div class="rays"></div>
   <div class="marquee">
